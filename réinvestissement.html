@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maquette Interactive du Système Solaire - CM1</title>
+    <!-- Tailwind CSS pour un design rapide et moderne -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome pour quelques icônes spatiales -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Space+Grotesk:wght@400..700&display=swap');
+        
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: radial-gradient(circle at center, #0b0d1b 0%, #030408 100%);
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .title-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        /* Twinkling stars in background */
+        .stars {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: transparent url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><circle cx="10" cy="15" r="1" fill="white" opacity="0.8"/><circle cx="50" cy="60" r="1.5" fill="white" opacity="0.5"/><circle cx="80" cy="30" r="0.8" fill="white" opacity="0.9"/><circle cx="30" cy="80" r="1.2" fill="white" opacity="0.6"/><circle cx="90" cy="85" r="1" fill="white" opacity="0.7"/></svg>') repeat;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Nebula glows */
+        .nebula-purple {
+            position: absolute;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(147, 51, 234, 0.15) 0%, transparent 70%);
+            top: -10%; left: -10%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .nebula-blue {
+            position: absolute;
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, transparent 70%);
+            bottom: -10%; right: -10%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Planet orbit lines (Elliptical layout centered on Sun) */
+        .orbit-line {
+            border: 2px dashed rgba(255, 255, 255, 0.08);
+            border-radius: 50%;
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            transition: border-color 0.3s ease;
+        }
+        .orbit-line.active {
+            border-color: rgba(59, 130, 246, 0.3);
+            border-style: solid;
+        }
+
+        /* Floating Animation */
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(3deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        .floating-planet {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        /* Star twinkle keyframes */
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+        .twinkle-fast { animation: twinkle 3s infinite ease-in-out; }
+        .twinkle-slow { animation: twinkle 5s infinite ease-in-out; }
+
+        /* Custom Drag Over highlights */
+        .dropzone-active {
+            background-color: rgba(59, 130, 246, 0.2) !important;
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.6);
+        }
+        .dropzone-correct {
+            background-color: rgba(34, 197, 94, 0.15) !important;
+            border-color: #22c55e !important;
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.8);
+        }
+        .dropzone-incorrect {
+            background-color: rgba(239, 68, 68, 0.15) !important;
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.6);
+        }
+
+        /* Pulse for selections */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(245, 158, 11, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(245, 158, 11, 0.9); }
+        }
+        .selected-planet {
+            animation: pulse-glow 2s infinite;
+            border: 3px solid #f59e0b;
+        }
+
+        /* Custom scrollbar for planets dock */
+        .custom-scroll::-webkit-scrollbar {
+            height: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Rocket path animation */
+        @keyframes rocket-fly {
+            0% { transform: translate(-100px, 100px) rotate(45deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translate(calc(100vw + 100px), -100px) rotate(45deg); opacity: 0; }
+        }
+        .rocket-animation {
+            animation: rocket-fly 4s linear forwards;
+        }
+    </style>
+</head>
+<body class="relative min-h-screen text-white flex flex-col justify-between">
+
+    <!-- Stars & Nebula background -->
+    <div class="stars"></div>
+    <div class="nebula-purple"></div>
+    <div class="nebula-blue"></div>
+
+    <!-- Animated rocket container -->
+    <div id="rocket-container" class="absolute pointer-events-none z-50 overflow-hidden w-full h-full top-0 left-0"></div>
+
+    <!-- UI - Header -->
+    <header class="relative z-10 w-full px-6 py-4 bg-slate-900/60 backdrop-blur-md border-b border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="text-4xl">🚀</div>
+            <div>
+                <h1 class="title-font text-2xl font-bold bg-gradient-to-r from-yellow-300 via-orange-400 to-red-500 bg-clip-text text-transparent">
+                    Mon Système Solaire
+                </h1>
+                <p class="text-xs text-slate-300">Maquette interactive scientifique de niveau CM1</p>
+            </div>
+        </div>
+
+        <!-- Mode Selection Tabs -->
+        <div class="flex bg-slate-800/80 p-1.5 rounded-full border border-white/10 text-sm gap-1">
+            <button id="mode-free-btn" onclick="switchMode('free')" class="px-4 py-2 rounded-full font-medium transition-all duration-300 flex items-center gap-1.5 bg-indigo-600 text-white shadow-md shadow-indigo-600/30">
+                🎨 <span class="hidden sm:inline">Construction</span> Libre
+            </button>
+            <button id="mode-learning-btn" onclick="switchMode('learning')" class="px-4 py-2 rounded-full font-medium transition-all duration-300 flex items-center gap-1.5 text-slate-300 hover:text-white">
+                🧠 <span class="hidden sm:inline">Mode</span> Apprentissage
+            </button>
+            <button id="mode-timer-btn" onclick="switchMode('timer')" class="px-4 py-2 rounded-full font-medium transition-all duration-300 flex items-center gap-1.5 text-slate-300 hover:text-white">
+                ⏱️ <span class="hidden sm:inline">Défi</span> Chrono
+            </button>
+        </div>
+
+        <!-- Right Side: Stats / Sound -->
+        <div class="flex items-center gap-4">
+            <!-- Timer Display -->
+            <div id="timer-display" class="hidden items-center gap-2 bg-slate-800/60 px-4 py-2 rounded-xl border border-white/10">
+                <span class="text-amber-400">⏱️</span>
+                <span id="timer-val" class="font-mono text-lg font-bold">00:00</span>
+            </div>
+
+            <!-- Score / Stars Live Tracker -->
+            <div class="flex items-center gap-2 bg-slate-800/60 px-4 py-2 rounded-xl border border-white/10">
+                <span class="text-yellow-400">⭐</span>
+                <span id="stars-count" class="font-bold text-lg">0 / 8</span>
+            </div>
+
+            <!-- Sound toggle -->
+            <button id="sound-btn" onclick="toggleSound()" class="w-10 h-10 rounded-xl bg-slate-800/60 hover:bg-slate-700 border border-white/10 flex items-center justify-center transition-all" title="Activer/Couper le son">
+                <i id="sound-icon" class="fa-solid fa-volume-high text-indigo-400"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace (Cosmos Board) -->
+    <main class="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 py-6 flex flex-col lg:flex-row gap-6 items-stretch justify-center">
+        
+        <!-- Left Side: Interactive Space Board -->
+        <div class="flex-1 bg-slate-950/40 rounded-3xl border border-white/5 relative overflow-hidden min-h-[420px] lg:min-h-[500px] flex items-center justify-center shadow-inner">
+            
+            <!-- Instructions top banner overlay -->
+            <div class="absolute top-4 left-4 right-4 z-20 bg-slate-900/80 backdrop-blur-md p-3 rounded-2xl border border-white/10 flex items-center justify-between text-xs sm:text-sm gap-2">
+                <span id="mode-badge" class="px-2.5 py-1 rounded-md bg-indigo-500/20 text-indigo-300 font-bold uppercase tracking-wider text-[10px]">
+                    Mode Libre
+                </span>
+                <p id="instruction-text" class="text-slate-200 flex-1 text-center font-medium">
+                    Dépose les planètes sur leurs orbites dans le bon ordre à partir du Soleil !
+                </p>
+                <button onclick="triggerHelp()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center gap-1 transition-all">
+                    💡 Aide
+                </button>
+            </div>
+
+            <!-- The Sun & Orbits Layout -->
+            <div id="solar-system-container" class="absolute inset-0 w-full h-full flex items-center justify-start overflow-hidden">
+                
+                <!-- Sun at Left Center -->
+                <div id="the-sun" class="absolute -left-20 sm:-left-32 w-48 h-48 sm:w-72 sm:h-72 rounded-full bg-gradient-to-r from-yellow-300 via-orange-500 to-red-600 shadow-[0_0_50px_rgba(239,68,68,0.7)] flex items-center justify-end pr-6 sm:pr-12 border border-yellow-200/20 transition-all duration-500 hover:scale-105" style="top: 50%; transform: translateY(-50%);">
+                    <div class="text-right select-none">
+                        <span class="block text-xl sm:text-2xl font-extrabold text-yellow-100 drop-shadow">SOLEIL</span>
+                        <span class="text-[10px] uppercase tracking-widest text-yellow-200/80 font-bold">Étoile</span>
+                    </div>
+                </div>
+
+                <!-- Orbits & Drop Zones -->
+                <!-- We will draw 8 orbits dynamically in JavaScript for precision, or rely on absolute concentric divs -->
+                <div id="orbits-wrapper" class="absolute inset-y-0 left-0 w-full h-full flex items-center justify-start">
+                    <!-- Target zones will be appended here dynamically by JS -->
+                </div>
+            </div>
+
+            <!-- TBI / Tablet Friendly Tap Assistance Tooltip -->
+            <div id="selection-tip" class="absolute bottom-4 left-4 z-20 bg-amber-500/90 text-slate-950 font-bold px-3 py-1.5 rounded-lg text-xs opacity-0 transition-opacity duration-300 pointer-events-none flex items-center gap-1.5 shadow-lg">
+                <span class="animate-bounce">👉</span> Cliquez sur une zone orbitale en surbrillance pour y placer la planète sélectionnée.
+            </div>
+
+        </div>
+
+        <!-- Right Side: Educational Guide & Mission Board -->
+        <div class="w-full lg:w-80 flex flex-col gap-4">
+            
+            <!-- Learning Zone / Clue Panel -->
+            <div class="bg-slate-900/80 backdrop-blur-md rounded-2xl p-5 border border-white/10 flex-1 flex flex-col justify-between shadow-xl">
+                <div>
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-xl">📊</span>
+                        <h2 class="title-font font-bold text-lg text-indigo-300">Mon Tableau de Bord</h2>
+                    </div>
+
+                    <!-- Clue Card / Feedback -->
+                    <div id="clue-box" class="bg-slate-950/50 p-4 rounded-xl border border-indigo-500/20 min-h-[140px] flex flex-col justify-between transition-all duration-300">
+                        <div id="clue-content" class="text-slate-300 text-sm leading-relaxed">
+                            <span class="text-indigo-400 font-bold">Astuce :</span> Sélectionne ou fais glisser une planète pour commencer ta maquette du Système solaire !
+                        </div>
+                        <div id="clue-sub" class="text-[11px] text-slate-400 mt-2 border-t border-white/5 pt-2 flex justify-between items-center">
+                            <span>CM1 Programme d'Astronomie</span>
+                            <span class="text-indigo-300 font-bold">8 Planètes</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Buttons Panel -->
+                <div class="flex flex-col gap-2.5 mt-5">
+                    <button onclick="checkMaquette()" id="validate-btn" class="w-full py-3 px-4 bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 active:scale-95 text-white font-bold rounded-xl shadow-lg shadow-emerald-950/50 transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-square-check"></i> Valider ma maquette
+                    </button>
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="resetGame()" class="py-2.5 px-3 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 hover:text-white font-semibold rounded-lg text-xs transition-all flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-arrow-rotate-left"></i> Recommencer
+                        </button>
+                        <button onclick="showQuickInstructions()" class="py-2.5 px-3 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 hover:text-white font-semibold rounded-lg text-xs transition-all flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-circle-question"></i> Règles
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mini Scientific Encyclopedia for CM1 -->
+            <div class="bg-slate-900/60 backdrop-blur-sm rounded-2xl p-4 border border-white/5 text-xs text-slate-400">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-base">💡</span>
+                    <span class="font-bold text-slate-300">Rappel Scientifique (CM1)</span>
+                </div>
+                <p class="leading-relaxed">
+                    Les 4 premières planètes (proches) sont <strong class="text-amber-400">rocheuses</strong>. Les 4 suivantes (lointaines) sont des <strong class="text-sky-400">géantes gazeuses ou glacées</strong>. Elles tournent toutes autour du Soleil !
+                </p>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Bottom: Planets Dock (Draggable items) -->
+    <footer class="relative z-10 w-full px-6 py-5 bg-slate-900/80 backdrop-blur-md border-t border-white/10">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-4">
+            
+            <div class="text-center md:text-left min-w-[150px]">
+                <h3 class="font-bold text-amber-400 flex items-center justify-center md:justify-start gap-1.5">
+                    🪐 Planètes à placer :
+                </h3>
+                <p class="text-xs text-slate-400">Glisse une planète ou clique dessus puis clique sur une orbite</p>
+            </div>
+
+            <!-- Planets tray / dock -->
+            <div id="planets-dock" class="flex-1 w-full flex items-center gap-4 overflow-x-auto py-2 px-1 custom-scroll snap-x">
+                <!-- Spawns dynamically -->
+            </div>
+        </div>
+    </footer>
+
+    <!-- SUCCESS REWARD MODAL -->
+    <div id="success-modal" class="fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 max-w-lg w-full rounded-3xl p-8 border-2 border-yellow-400 text-center shadow-[0_0_50px_rgba(234,179,8,0.3)] relative overflow-hidden">
+            
+            <!-- Confetti-like elements -->
+            <div class="absolute inset-0 pointer-events-none opacity-40">
+                <div class="absolute text-2xl top-10 left-10 animate-pulse text-yellow-400">⭐</div>
+                <div class="absolute text-xl top-20 right-12 animate-bounce text-indigo-400">✨</div>
+                <div class="absolute text-3xl bottom-12 left-16 animate-ping text-sky-400">🌟</div>
+                <div class="absolute text-2xl bottom-16 right-20 animate-pulse text-amber-400">⭐</div>
+            </div>
+
+            <!-- Beautiful Badge -->
+            <div class="relative w-32 h-32 mx-auto mb-6">
+                <div class="absolute inset-0 bg-yellow-400 rounded-full animate-ping opacity-20"></div>
+                <div class="w-full h-full bg-slate-800 rounded-full border-4 border-yellow-400 flex flex-col items-center justify-center text-5xl relative z-10 shadow-lg">
+                    🧑‍🚀
+                </div>
+            </div>
+
+            <h2 class="title-font text-3xl font-extrabold text-yellow-300 mb-2">FÉLICITATIONS !</h2>
+            <h3 class="text-xl font-bold text-white mb-4" id="modal-badge-title">Explorateur du Système Solaire</h3>
+            
+            <p id="modal-desc" class="text-slate-200 text-sm max-w-sm mx-auto mb-6">
+                Tu as positionné toutes les planètes à leur juste place de façon scientifique ! C'est une mission parfaite.
+            </p>
+
+            <!-- Stats Recap -->
+            <div class="grid grid-cols-2 gap-4 bg-slate-950/60 p-4 rounded-2xl border border-white/10 mb-6 max-w-sm mx-auto">
+                <div>
+                    <span class="block text-xs text-slate-400 uppercase">Score Précision</span>
+                    <span id="modal-score" class="text-2xl font-black text-amber-400">100%</span>
+                </div>
+                <div>
+                    <span class="block text-xs text-slate-400 uppercase">Temps</span>
+                    <span id="modal-time" class="text-2xl font-black text-sky-400">--:--</span>
+                </div>
+            </div>
+
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeModal()" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 active:scale-95 rounded-xl font-bold shadow-lg shadow-indigo-900/50 transition-all text-sm">
+                    Recommencer
+                </button>
+                <button onclick="closeModalOnly()" class="px-6 py-3 bg-slate-800 hover:bg-slate-700 active:scale-95 rounded-xl font-bold text-slate-300 hover:text-white transition-all text-sm">
+                    Regarder ma maquette
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QUICK RULES MODAL -->
+    <div id="rules-modal" class="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-slate-900 max-w-md w-full rounded-2xl p-6 border border-white/15 text-left shadow-2xl">
+            <h3 class="title-font text-xl font-bold text-indigo-300 mb-4 flex items-center gap-2">
+                🚀 Règles de la Mission CM1
+            </h3>
+            <ul class="space-y-3 text-slate-200 text-sm mb-6">
+                <li class="flex gap-2">
+                    <span class="text-yellow-400">1.</span>
+                    <span><strong>But :</strong> Placer les 8 planètes de notre Système solaire dans le bon ordre, de la plus proche à la plus lointaine du Soleil.</span>
+                </li>
+                <li class="flex gap-2">
+                    <span class="text-yellow-400">2.</span>
+                    <span><strong>Sélection simple :</strong> Clique sur une planète du dock (en bas), puis clique sur l'une des 8 cibles d'orbite en surbrillance.</span>
+                </li>
+                <li class="flex gap-2">
+                    <span class="text-yellow-400">3.</span>
+                    <span><strong>Glisser-déposer :</strong> Tu peux aussi faire glisser directement les planètes sur les orbites !</span>
+                </li>
+                <li class="flex gap-2">
+                    <span class="text-yellow-400">4.</span>
+                    <span><strong>Mode Apprentissage :</strong> Un guide t'indiquera de précieuses astuces si tu te trompes de position.</span>
+                </li>
+            </ul>
+            <button onclick="toggleRulesModal(false)" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-bold transition-all text-sm">
+                J'ai compris, c'est parti !
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN JAVASCRIPT CODE -->
+    <script>
+        // Sound System (Web Audio API for pure offline support)
+        let soundEnabled = true;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSynthSound(type) {
+            if (!soundEnabled) return;
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            if (type === 'click') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(261.63, audioCtx.currentTime); // C4
+                osc.frequency.exponentialRampToValueAtTime(523.25, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            } else if (type === 'success') {
+                // Happy high chime
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
+                osc.frequency.setValueAtTime(880.00, audioCtx.currentTime + 0.1); // A5
+                osc.frequency.setValueAtTime(1174.66, audioCtx.currentTime + 0.2); // D6
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.4);
+            } else if (type === 'error') {
+                // Sad buzzer
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150.00, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(80.00, audioCtx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.35);
+            } else if (type === 'victory') {
+                // Celebration arpeggio
+                const now = audioCtx.currentTime;
+                const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, index) => {
+                    const localOsc = audioCtx.createOscillator();
+                    const localGain = audioCtx.createGain();
+                    localOsc.connect(localGain);
+                    localGain.connect(audioCtx.destination);
+                    localOsc.type = 'triangle';
+                    localOsc.frequency.setValueAtTime(freq, now + index * 0.12);
+                    localGain.gain.setValueAtTime(0.1, now + index * 0.12);
+                    localGain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.12 + 0.4);
+                    localOsc.start(now + index * 0.12);
+                    localOsc.stop(now + index * 0.12 + 0.4);
+                });
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            if (soundEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-indigo-400';
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-slate-500';
+            }
+        }
+
+        // Planetary Scientific Data for CM1
+        const planetsData = [
+            {
+                id: 'mercure',
+                name: 'Mercure',
+                order: 1,
+                size: 26, // SVG display width approx
+                color: '#9CA3AF', // Grayish
+                details: 'Rocheuse - Très chaude',
+                description: 'La plus proche du Soleil. Il y fait extrêmement chaud le jour et très froid la nuit car elle n\'a pas d\'atmosphère.',
+                clue: 'Je suis la planète la plus proche du Soleil. Une toute petite planète rocheuse et grillée !',
+                svg: `<svg viewBox="0 0 40 40" class="w-full h-full">
+                        <circle cx="20" cy="20" r="15" fill="url(#mercureGrad)"/>
+                        <circle cx="14" cy="15" r="3" fill="#000" opacity="0.15"/>
+                        <circle cx="26" cy="25" r="2.5" fill="#000" opacity="0.15"/>
+                        <circle cx="20" cy="28" r="1.5" fill="#000" opacity="0.15"/>
+                        <defs>
+                            <radialGradient id="mercureGrad" cx="30%" cy="30%">
+                                <stop offset="0%" stop-color="#e0e0e0"/>
+                                <stop offset="70%" stop-color="#808080"/>
+                                <stop offset="100%" stop-color="#4d4d4d"/>
+                            </radialGradient>
+                        </defs>
+                     </svg>`
+            },
+            {
+                id: 'venus',
+                name: 'Vénus',
+                order: 2,
+                size: 36,
+                color: '#FBBF24', // Golden yellow
+                details: 'Rocheuse - Étoile du Berger',
+                description: 'Très brillante dans le ciel. Elle a un énorme effet de serre qui emprisonne la chaleur sous des nuages d\'acide sulfurique.',
+                clue: 'Je me trouve en deuxième position, juste entre Mercure et la Terre. On m\'appelle parfois "l\'Étoile du Berger" !',
+                svg: `<svg viewBox="0 0 40 40" class="w-full h-full">
+                        <circle cx="20" cy="20" r="17" fill="url(#venusGrad)"/>
+                        <path d="M5 20 C 10 10, 30 10, 35 20" stroke="#fef08a" stroke-width="1.5" fill="none" opacity="0.4"/>
+                        <path d="M5 25 C 10 32, 30 32, 35 25" stroke="#f59e0b" stroke-width="1" fill="none" opacity="0.3"/>
+                        <defs>
+                            <radialGradient id="venusGrad" cx="30%" cy="30%">
+                                <stop offset="0%" stop-color="#fef08a"/>
+                                <stop offset="60%" stop-color="#f59e0b"/>
+                                <stop offset="100%" stop-color="#b45309"/>
+                            </radialGradient>
+                        </defs>
+                     </svg>`
+            },
+            {
+                id: 'terre',
+                name: 'Terre',
+                order: 3,
+                size: 40,
+                color: '#3B82F6', // Blue
+                details: 'Rocheuse - Eau liquide et vie',
+                description: 'La seule planète connue abritant la vie ! L\'eau liquide recouvre les 3/4 de notre précieuse Planète bleue.',
+                clue: 'Je suis en 3e position. Je suis la seule à avoir de l\'eau liquide à ma surface, de l\'air à respirer, et de la vie !',
+                svg: `<svg viewBox="0 0 40 40" class="w-full h-full">
+                        <circle cx="20" cy="20" r="18" fill="url(#terreGrad)"/>
+                        <!-- Green Continents -->
+                        <path d="M 12,14 Q 16,10 18,16 T 15,25 Q 11,20 12,14 Z" fill="#22c55e" opacity="0.85"/>
+                        <path d="M 24,18 Q 28,15 30,22 T 26,28 Q 22,25 24,18 Z" fill="#15803d" opacity="0.85"/>
+                        <path d="M 18,28 Q 22,32 25,30 T 20,35 Z" fill="#22c55e" opacity="0.85"/>
+                        <defs>
+                            <radialGradient id="terreGrad" cx="30%" cy="30%">
+                                <stop offset="0%" stop-color="#60a5fa"/>
+                                <stop offset="70%" stop-color="#2563eb"/>
+                                <stop offset="100%" stop-color="#1e3a8a"/>
+                            </radialGradient>
+                        </defs>
+                     </svg>`
+            },
+            {
+                id: 'mars',
+                name: 'Mars',
+                order: 4,
+                size: 32,
+                color: '#EF4444', // Red
+                details: 'Rocheuse - Planète rouge',
+                description: 'Une planète rocheuse désertique et froide. Son sol est riche en oxyde de fer, ce qui lui donne cette couleur de rouille.',
+                clue: 'Je suis la dernière planète rocheuse, située juste après la Terre. Mon sol rouillé m\'a valu le nom de "planète rouge" !',
+                svg: `<svg viewBox="0 0 40 40" class="w-full h-full">
+                        <circle cx="20" cy="20" r="15" fill="url(#marsGrad)"/>
+                        <circle cx="20" cy="8" r="2" fill="#fff" opacity="0.6"/> <!-- Polar cap -->
+                        <path d="M9 22 Q 20 28 31 22" stroke="#b91c1c" stroke-width="1.5" fill="none" opacity="0.5"/>
+                        <defs>
+                            <radialGradient id="marsGrad" cx="30%" cy="30%">
+                                <stop offset="0%" stop-color="#fca5a5"/>
+                                <stop offset="60%" stop-color="#ef4444"/>
+                                <stop offset="100%" stop-color="#991b1b"/>
+                            </radialGradient>
+                        </defs>
+                     </svg>`
+            },
+            {
+                id: 'jupiter',
+                name: 'Jupiter',
+                order: 5,
+                size: 58,
+                color: '#F97316', // Orange
+                details: 'Gazeuse - La plus grande',
+                description: 'La plus gigantesque planète du système solaire. C\'est une boule de gaz géante avec un cyclone permanent : la Grande Tache Rouge.',
+                clue: 'Je suis la toute première planète géante gazeuse. Je suis la plus grande de tout le Système solaire !',
+                svg: `<svg viewBox="0 0 60 60" class="w-full h-full">
+                        <circle cx="30" cy="30" r="27" fill="url(#jupGrad)"/>
+                        <!-- Gas Bands -->
+                        <rect x="3" y="16" width="54" height="4" fill="#ea580c" opacity="0.6" rx="2"/>
+                        <rect x="3" y="24" width="54" height="3" fill="#fed7aa" opacity="0.5" rx="1.5"/>
+                        <rect x="3" y="32" width="54" height="5" fill="#c2410c" opacity="0.7" rx="2"/>
+                        <rect x="3" y="42" width="54" height="4" fill="#ea580c" opacity="0.4" rx="2"/>
+                        <!-- Great Red Spot -->
+                        <ellipse cx="42" cy="34" rx="5" ry="3" fill="#ef4444"/>
+                        <defs>
+                            <radialGradient id="jupGrad" cx="30%" cy="30%">
+                                <stop offset="0%" stop-color="#ffedd5"/>
+                                <stop offset="60%" stop-color="#f97316"/>
+                                <stop offset="100%" stop-color="#7c2d12"/>
+                            </radialGradient>
+                        </defs>
+                     </svg>`
+            },
+            {
+                id: 'saturne',
+                name: 'Saturne',
+                order: 6,
+                size: 64,
+                color: '#FBBF24', // Yellowish rings
+                details: 'Gazeuse - Magnifiques anneaux',
+                description: 'Une magnifique géante de gaz entourée de milliers d\'anneaux brillants faits de milliards de blocs de glace et de poussière.',
+                clue: 'Je suis la 6e planète. Je suis immédiatement reconnaissable grâce à mes immenses et magnifiques anneaux glacés !',
+                svg: `<svg viewBox="0 0 80 50" class="w-full h-full">
+                        <!-- Back Ring segment -->
+                        <ellipse cx="40" cy="25" rx="36" ry="7" fill="none" stroke="url(#ringGrad)" stroke-width="4" opacity="0.8" transform="rotate(-12, 40, 25)"/>
+                        <!-- Planet body -->
+                        <circle cx="40" cy="25" r="18" fill="url(#satGrad)"/>
+                        <!-- Gas lines -->
+                        <line x1="22" y1="22" x2="58" y2="22" stroke="#d97706" stroke-width="2" opacity="0.4"/>
+                        <line x1="22" y1="28" x2="58" y2="28" stroke="#d97706" stroke-width="1" opacity="0.3"/>
+                        <!-- Front Ring segment to overlay the body -->
+                        <path d="M 5 25 A 36 7 0 0 0 75 25" fill="none" stroke="url(#ringGrad)" stroke-width="4" transform="rotate(-12, 40, 25)"/>
+                        <defs>
+                            <radialGradient id="satGrad" cx="30%" cy="30%">
+                                <stop offset="0%" stop-color="#fef3c7"/>
+                                <stop offset="75%" stop-color="#fbbf24"/>
+                                <stop offset="100%" stop-color="#92400e"/>
+                            </radialGradient>
+                            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.2"/>
+                                <stop offset="30%" stop-color="#f59e0b"/>
+                                <stop offset="50%" stop-color="#fbbf24"/>
+                                <stop offset="70%" stop-color="#d97706"/>
+                                <stop offset="100%" stop-color="#78350f" stop-opacity="0.2"/>
+                            </linearGradient>
+                        </defs>
+                     </svg>`
+            },
+            {
+                id: 'uranus',
+                name: 'Uranus',
+                order: 7,
+                size: 46,
+                color: '#22D3EE', // Cyan
+                details: 'Glacée - Couchée sur le côté',
+                description: 'Une géante glacée de couleur bleu-vert. Fait incroyable, elle tourne complètement inclinée sur son flanc, comme une boule de bowling !',
+                clue: 'Je suis une grande planète géante de glace bleu-vert. Je tourne complètement couchée sur le côté, à la 7e place !',
+                svg: `<svg viewBox="0 0 50 50" class="w-full h-full">
+                        <!-- Vertical fine ring -->
+                        <ellipse cx="25" cy="25" rx="2" ry="23" fill="none" stroke="#e0f2fe" stroke-width="0.8" opacity="0.4"/>
+                        <circle cx="25" cy="25" r="18" fill="url(#uraGrad)"/>
+                        <defs>
+                            <radialGradient id="uraGrad" cx="30%" cy="30%">
+                                <stop offset="0%" stop-color="#ecfeff"/>
+                                <stop offset="70%" stop-color="#22d3ee"/>
+                                <stop offset="100%" stop-color="#0891b2"/>
+                            </radialGradient>
+                        </defs>
+                     </svg>`
+            },
+            {
+                id: 'neptune',
+                name: 'Neptune',
+                order: 8,
+                size: 44,
+                color: '#3B82F6', // Deep blue
+                details: 'Glacée - La plus lointaine',
+                description: 'La planète la plus lointaine du Soleil. Il y fait extrêmement froid (-220°C) et elle subit des tempêtes de vent phénoménales.',
+                clue: 'Je suis la toute dernière planète de la maquette. La plus éloignée, glacée et balayée par des tempêtes glaciales !',
+                svg: `<svg viewBox="0 0 40 40" class="w-full h-full">
+                        <circle cx="20" cy="20" r="17" fill="url(#nepGrad)"/>
+                        <path d="M5 16 Q 20 22 35 16" stroke="#1d4ed8" stroke-width="1" opacity="0.4"/>
+                        <path d="M5 24 Q 20 30 35 24" stroke="#1d4ed8" stroke-width="1.5" opacity="0.3"/>
+                        <defs>
+                            <radialGradient id="nepGrad" cx="30%" cy="30%">
+                                <stop offset="0%" stop-color="#93c5fd"/>
+                                <stop offset="65%" stop-color="#2563eb"/>
+                                <stop offset="100%" stop-color="#1e3a8a"/>
+                            </radialGradient>
+                        </defs>
+                     </svg>`
+            }
+        ];
+
+        // Core Game States
+        let currentMode = 'free'; // 'free' | 'learning' | 'timer'
+        let currentBoardState = Array(8).fill(null); // Keeps track of which planet ID is in which orbit slot (0-index to 7)
+        let selectedPlanetId = null; // Tap-to-place selected planet ID
+        
+        // Timer tracking variables
+        let timerInterval = null;
+        let elapsedSeconds = 0;
+        let isTimerActive = false;
+
+        // Start Up & Setup
+        window.onload = function() {
+            createOrbitsAndSlots();
+            populatePlanetsDock();
+            initRocketAnimation();
+            showQuickInstructions(); // Show rule summary on launch
+            updateInterface();
+        };
+
+        // Dynamically Draw Elliptical Orbits on Board
+        function createOrbitsAndSlots() {
+            const container = document.getElementById('orbits-wrapper');
+            container.innerHTML = ''; // reset
+
+            // Orbits coordinates layout starting out from Sun (from 1 to 8)
+            // Responsive step distances to scale on tablets
+            const stepDistance = window.innerWidth < 640 ? 35 : 62;
+            const startX = window.innerWidth < 640 ? 40 : 80;
+
+            for (let i = 0; i < 8; i++) {
+                const distanceX = startX + (i + 1) * stepDistance;
+                
+                // 1. Create orbit lines
+                const orbitLine = document.createElement('div');
+                orbitLine.className = `orbit-line orbit-line-${i}`;
+                orbitLine.id = `orbit-line-${i}`;
+                
+                // Ellipse radius parameters
+                const radX = distanceX;
+                const radY = distanceX * 0.75;
+                
+                orbitLine.style.width = `${radX * 2}px`;
+                orbitLine.style.height = `${radY * 2}px`;
+                orbitLine.style.left = `0px`;
+                orbitLine.style.top = `50%`;
+
+                container.appendChild(orbitLine);
+
+                // 2. Create interactive drop zone slot on each orbit arc
+                const dropZone = document.createElement('div');
+                dropZone.className = "absolute rounded-full border-2 border-dashed border-white/20 hover:border-indigo-400 bg-slate-950/60 flex items-center justify-center transition-all z-20 cursor-pointer shadow-lg";
+                
+                // Make slot size match typical planet size but stable
+                const slotSize = 64; 
+                dropZone.style.width = `${slotSize}px`;
+                dropZone.style.height = `${slotSize}px`;
+                
+                // Position drop zone along the horizontal center of the orbit arc for pristine visual alignment
+                dropZone.style.left = `${distanceX - slotSize/2}px`;
+                dropZone.style.top = `calc(50% - ${slotSize/2}px)`;
+                
+                // Identify target slot orbit (0 = Mercure, 7 = Neptune)
+                dropZone.setAttribute('data-orbit-index', i);
+                dropZone.id = `dropzone-slot-${i}`;
+
+                // HTML Label inside dropzone
+                dropZone.innerHTML = `
+                    <div class="inner-label text-[11px] font-black text-slate-400/80 uppercase">Orb. ${i+1}</div>
+                `;
+
+                // Set drag & drop event listeners
+                setupDropZoneEvents(dropZone);
+
+                container.appendChild(dropZone);
+            }
+        }
+
+        // Setup Drag over actions
+        function setupDropZoneEvents(element) {
+            // Drag and Drop Standard
+            element.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                element.classList.add('dropzone-active');
+            });
+
+            element.addEventListener('dragleave', () => {
+                element.classList.remove('dropzone-active');
+            });
+
+            element.addEventListener('drop', (e) => {
+                e.preventDefault();
+                element.classList.remove('dropzone-active');
+                const planetId = e.dataTransfer.getData('text/plain');
+                placePlanetInSlot(planetId, parseInt(element.getAttribute('data-orbit-index')));
+            });
+
+            // Tap To Place support
+            element.addEventListener('click', () => {
+                const slotIndex = parseInt(element.getAttribute('data-orbit-index'));
+                
+                if (selectedPlanetId !== null) {
+                    // Place selected planet here
+                    placePlanetInSlot(selectedPlanetId, slotIndex);
+                    // Clear select state
+                    deselectAllPlanets();
+                } else {
+                    // If a planet is already sitting here, click to remove it back to dock
+                    if (currentBoardState[slotIndex] !== null) {
+                        playSynthSound('click');
+                        const planetIdToRemove = currentBoardState[slotIndex];
+                        currentBoardState[slotIndex] = null;
+                        
+                        // Redraw both
+                        drawPlanetPlacedState(slotIndex);
+                        populatePlanetsDock();
+                        updateInterface();
+                        
+                        // Display help
+                        const plan = planetsData.find(p => p.id === planetIdToRemove);
+                        updateClueBox(`🪐 <strong>${plan.name}</strong> a été renvoyée au dock.`, "Aide");
+                    }
+                }
+            });
+        }
+
+        // Fill dock with unplaced planets
+        function populatePlanetsDock() {
+            const dock = document.getElementById('planets-dock');
+            dock.innerHTML = '';
+
+            // Filter out already placed planets
+            const placedIds = currentBoardState.filter(id => id !== null);
+            const availablePlanets = planetsData.filter(p => !placedIds.includes(p.id));
+
+            // Show a prompt if dock is empty
+            if (availablePlanets.length === 0) {
+                dock.innerHTML = `
+                    <div class="py-2 text-slate-400 text-sm flex items-center justify-center gap-2 w-full">
+                        🚀 Toutes les planètes sont placées sur la maquette ! Clique sur <strong class="text-emerald-400">"Valider ma maquette"</strong>.
+                    </div>
+                `;
+                return;
+            }
+
+            // Shuffle algorithm to make it educational and gamified (only if we reset or restart)
+            // For general dock updates, we keep their order or let them stay stable
+            availablePlanets.forEach(planet => {
+                const item = document.createElement('div');
+                item.className = "flex-shrink-0 flex flex-col items-center gap-1.5 p-2 rounded-2xl bg-slate-800/40 hover:bg-slate-800/80 border border-white/5 hover:border-indigo-500/30 cursor-pointer transition-all duration-300 snap-center w-28";
+                item.setAttribute('draggable', 'true');
+                item.id = `dock-item-${planet.id}`;
+                
+                // Add select highlighter class if active
+                if (selectedPlanetId === planet.id) {
+                    item.classList.add('selected-planet');
+                }
+
+                item.innerHTML = `
+                    <div class="relative flex items-center justify-center transition-transform hover:scale-110" style="width: 60px; height: 60px;">
+                        ${planet.svg}
+                    </div>
+                    <span class="text-xs font-bold text-slate-200">${planet.name}</span>
+                    <span class="text-[9px] text-indigo-300 font-medium">${planet.details}</span>
+                `;
+
+                // Drag Start
+                item.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', planet.id);
+                    selectedPlanetId = planet.id;
+                    highlightOrbitLines(true);
+                });
+
+                item.addEventListener('dragend', () => {
+                    highlightOrbitLines(false);
+                });
+
+                // Tap Select
+                item.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    playSynthSound('click');
+                    
+                    if (selectedPlanetId === planet.id) {
+                        // Deselect if clicked again
+                        deselectAllPlanets();
+                    } else {
+                        // Select new
+                        deselectAllPlanets();
+                        selectedPlanetId = planet.id;
+                        item.classList.add('selected-planet');
+                        
+                        // Trigger visual hints on orbits
+                        highlightOrbitLines(true);
+                        
+                        // Show educational hint of the planet in Apprentissage mode
+                        if (currentMode === 'learning') {
+                            updateClueBox(planet.clue, planet.name);
+                        } else {
+                            updateClueBox(`<strong>${planet.name} :</strong> ${planet.description}`, planet.name);
+                        }
+
+                        // Activate TBI Tap helper tooltip
+                        document.getElementById('selection-tip').style.opacity = '1';
+                    }
+                });
+
+                dock.appendChild(item);
+            });
+        }
+
+        function deselectAllPlanets() {
+            selectedPlanetId = null;
+            document.getElementById('selection-tip').style.opacity = '0';
+            
+            // Remove selection styles from all dock items
+            document.querySelectorAll('#planets-dock > div').forEach(el => {
+                el.classList.remove('selected-planet');
+            });
+            highlightOrbitLines(false);
+        }
+
+        function highlightOrbitLines(active) {
+            for (let i = 0; i < 8; i++) {
+                const line = document.getElementById(`orbit-line-${i}`);
+                if (line) {
+                    if (active) {
+                        line.classList.add('active');
+                    } else {
+                        line.classList.remove('active');
+                    }
+                }
+            }
+        }
+
+        // Logic of placing a planet in a designated orbit
+        function placePlanetInSlot(planetId, slotIndex) {
+            const planetObj = planetsData.find(p => p.id === planetId);
+            if (!planetObj) return;
+
+            // Check if there is already a planet sitting in this slot
+            const existingPlanetId = currentBoardState[slotIndex];
+
+            // If the planet was already placed in a different slot, clear its old slot
+            const oldSlotIndex = currentBoardState.indexOf(planetId);
+            if (oldSlotIndex !== -1) {
+                currentBoardState[oldSlotIndex] = null;
+                drawPlanetPlacedState(oldSlotIndex);
+            }
+
+            // Put the planet in the new slot
+            currentBoardState[slotIndex] = planetId;
+            drawPlanetPlacedState(slotIndex);
+
+            // If we replaced a planet, return the old one back to dock
+            if (existingPlanetId && existingPlanetId !== planetId) {
+                // Return to dock is automatic since we regenerate dock based on currentBoardState
+                updateClueBox(`🪐 <strong>${planetObj.name}</strong> remplace ${planetsData.find(p => p.id === existingPlanetId).name}.`, "Changement");
+            } else {
+                updateClueBox(`✨ Tu as placé <strong>${planetObj.name}</strong> sur l'orbite ${slotIndex + 1}.`, planetObj.name);
+            }
+
+            // Mode Apprentissage: Immediate feedback!
+            if (currentMode === 'learning') {
+                verifyLearningPlacement(planetObj, slotIndex);
+            } else {
+                playSynthSound('click');
+            }
+
+            // Clean up selections and rebuild dock
+            populatePlanetsDock();
+            updateInterface();
+        }
+
+        // Draws the planet inside the orbit target dropzone slot
+        function drawPlanetPlacedState(slotIndex) {
+            const slot = document.getElementById(`dropzone-slot-${slotIndex}`);
+            const planetId = currentBoardState[slotIndex];
+
+            if (planetId === null) {
+                // Empty the slot back to its original state
+                slot.innerHTML = `
+                    <div class="inner-label text-[11px] font-black text-slate-400/80 uppercase">Orb. ${slotIndex + 1}</div>
+                `;
+                slot.className = "absolute rounded-full border-2 border-dashed border-white/20 hover:border-indigo-400 bg-slate-950/60 flex items-center justify-center transition-all z-20 cursor-pointer shadow-lg";
+                slot.style.width = "64px";
+                slot.style.height = "64px";
+                return;
+            }
+
+            const planetObj = planetsData.find(p => p.id === planetId);
+            
+            // Fill slot with beautiful planet graphic + subtle remove icon
+            slot.innerHTML = `
+                <div class="relative w-full h-full flex items-center justify-center group">
+                    <div class="w-14 h-14 flex items-center justify-center transform group-hover:scale-105 transition-transform">
+                        ${planetObj.svg}
+                    </div>
+                    <!-- Badge indicator of current position -->
+                    <span class="absolute -top-1.5 -right-1.5 bg-indigo-600 text-[10px] text-white w-5 h-5 rounded-full flex items-center justify-center font-bold border border-white/20">
+                        ${slotIndex + 1}
+                    </span>
+                    <!-- Hover remove overlay cue -->
+                    <div class="absolute inset-0 bg-black/60 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                        <span class="text-[10px] text-rose-300 font-bold uppercase tracking-wider">Retirer</span>
+                    </div>
+                </div>
+            `;
+            slot.className = "absolute rounded-full border-2 border-indigo-500/30 bg-indigo-950/20 flex items-center justify-center transition-all z-20 cursor-pointer shadow-lg";
+        }
+
+        // Mode 2 : Apprentissage - Progression with clues on placement
+        function verifyLearningPlacement(planetObj, slotIndex) {
+            const correctIndex = planetObj.order - 1;
+            const slot = document.getElementById(`dropzone-slot-${slotIndex}`);
+
+            if (slotIndex === correctIndex) {
+                // CORRECT!
+                playSynthSound('success');
+                slot.classList.add('dropzone-correct');
+                setTimeout(() => slot.classList.remove('dropzone-correct'), 2000);
+                
+                updateClueBox(`✅ <strong>Merveilleux !</strong> <strong>${planetObj.name}</strong> est exactement à sa place (position n°${planetObj.order}). <br><br><span class="text-xs text-slate-300">${planetObj.description}</span>`, `Bravo !`);
+            } else {
+                // INCORRECT!
+                playSynthSound('error');
+                slot.classList.add('dropzone-incorrect');
+                setTimeout(() => slot.classList.remove('dropzone-incorrect'), 2000);
+
+                let clueText = "";
+                if (correctIndex < slotIndex) {
+                    clueText = `La planète <strong>${planetObj.name}</strong> est plus proche du Soleil que l'orbite ${slotIndex + 1}.`;
+                } else {
+                    clueText = `La planète <strong>${planetObj.name}</strong> est plus éloignée du Soleil que l'orbite ${slotIndex + 1}.`;
+                }
+
+                updateClueBox(`❌ <strong>Mauvaise orbite !</strong> ${clueText}<br><br><span class="text-amber-400">Indice :</span> ${planetObj.clue}`, `${planetObj.name}`);
+            }
+        }
+
+        // Live stats counter update
+        function updateInterface() {
+            let placedCorrectly = 0;
+            currentBoardState.forEach((planetId, idx) => {
+                if (planetId !== null) {
+                    const planetObj = planetsData.find(p => p.id === planetId);
+                    if (planetObj && planetObj.order === idx + 1) {
+                        placedCorrectly++;
+                    }
+                }
+            });
+
+            document.getElementById('stars-count').innerText = `${placedCorrectly} / 8`;
+        }
+
+        // Educational dynamic side display helper
+        function updateClueBox(htmlContent, title = "Aide scientifique") {
+            const box = document.getElementById('clue-box');
+            box.style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('clue-content').innerHTML = `
+                    <span class="text-indigo-400 font-bold block mb-1">${title} :</span>
+                    ${htmlContent}
+                `;
+                box.style.opacity = '1';
+            }, 150);
+        }
+
+        // Trigger manual aid
+        function triggerHelp() {
+            playSynthSound('click');
+            if (currentMode === 'learning') {
+                updateClueBox("<strong>Règle :</strong> Place chaque planète sur l'une des 8 orbites. L'ordre va de Mercure (n°1, la plus proche) à Neptune (n°8, la plus éloignée du Soleil).", "Mémo de la classe");
+            } else if (currentMode === 'timer') {
+                updateClueBox("<strong>Vite !</strong> Le chronomètre tourne. Réfléchis bien à l'ordre des planètes : <em>Mercure, Vénus, Terre, Mars, Jupiter, Saturne, Uranus, Neptune</em> !", "Aide du Défi");
+            } else {
+                updateClueBox("<strong>En mode Libre :</strong> Tu places tout à ta guise, puis tu cliques sur le bouton vert <strong class='text-emerald-400'>'Valider ma maquette'</strong> pour faire corriger le modèle !", "Aide de construction");
+            }
+        }
+
+        // Mode Selector Routing
+        function switchMode(newMode) {
+            if (currentMode === newMode) return;
+            playSynthSound('click');
+
+            currentMode = newMode;
+            
+            // Adjust active CSS states on buttons
+            const modes = ['free', 'learning', 'timer'];
+            modes.forEach(m => {
+                const btn = document.getElementById(`mode-${m}-btn`);
+                if (m === newMode) {
+                    btn.className = "px-4 py-2 rounded-full font-medium transition-all duration-300 flex items-center gap-1.5 bg-indigo-600 text-white shadow-md shadow-indigo-600/30";
+                } else {
+                    btn.className = "px-4 py-2 rounded-full font-medium transition-all duration-300 flex items-center gap-1.5 text-slate-300 hover:text-white";
+                }
+            });
+
+            // Adjust headers and labels
+            const badge = document.getElementById('mode-badge');
+            const instructions = document.getElementById('instruction-text');
+            const timerDisplay = document.getElementById('timer-display');
+
+            if (newMode === 'free') {
+                badge.innerText = "Mode Libre";
+                instructions.innerText = "Organise ton Système solaire à ton rythme. Utilise le bouton vert pour valider à la fin.";
+                timerDisplay.classList.add('hidden');
+                stopTimer();
+                updateClueBox("Te voilà en mode libre. Aucune correction automatique n'est affichée avant que tu n'aies terminé de placer les 8 planètes.", "Mode Construction Libre");
+            } else if (newMode === 'learning') {
+                badge.innerText = "Mode Apprentissage";
+                instructions.innerText = "Manipule les planètes. Des indices t'aideront pas à pas si tu as un doute.";
+                timerDisplay.classList.add('hidden');
+                stopTimer();
+                updateClueBox("Dans ce mode, la maquette te donne un retour immédiat en vert ou rouge avec un rappel du cours CM1 !", "Mode Apprentissage");
+            } else if (newMode === 'timer') {
+                badge.innerText = "Défi Chrono";
+                instructions.innerText = "Positionne toutes les planètes le plus vite possible ! Ta vitesse donnera ton score final.";
+                timerDisplay.classList.remove('hidden');
+                resetTimer();
+                startTimer();
+                updateClueBox("Attention ! Le chronomètre a commencé ! Dépêche-toi de placer les 8 planètes sur leurs orbites !", "Défi Chronométré lancé !");
+            }
+
+            // Clean-up board & state to start fresh
+            resetGameNoModeReset();
+        }
+
+        // Validate Button Action
+        function checkMaquette() {
+            let correctCount = 0;
+            let missingCount = 0;
+
+            currentBoardState.forEach((planetId, idx) => {
+                if (planetId === null) {
+                    missingCount++;
+                } else {
+                    const planetObj = planetsData.find(p => p.id === planetId);
+                    if (planetObj && planetObj.order === idx + 1) {
+                        correctCount++;
+                    }
+                }
+            });
+
+            if (missingCount > 0) {
+                playSynthSound('error');
+                updateClueBox(`❌ <strong>Ta maquette est incomplète !</strong> Tu as oublié de placer ${missingCount} planète${missingCount > 1 ? 's' : ''}. Place-les toutes avant de faire valider !`, "Validation");
+                return;
+            }
+
+            // Calculate score percent
+            const accuracyPercent = Math.round((correctCount / 8) * 100);
+
+            if (correctCount === 8) {
+                // Perfect win!
+                playSynthSound('victory');
+                triggerRocketLaunch();
+                showSuccessModal(accuracyPercent);
+            } else {
+                // Partial accuracy
+                playSynthSound('error');
+                updateClueBox(`⚠️ <strong>Presque !</strong> Tu as placé <strong class="text-indigo-400">${correctCount} sur 8</strong> planètes correctement.<br>Regarde bien les positions erronées et ajuste-les avant de re-valider !`, "Analyse de ta maquette");
+                
+                // Visually flash errors
+                currentBoardState.forEach((planetId, idx) => {
+                    const slot = document.getElementById(`dropzone-slot-${idx}`);
+                    const planetObj = planetsData.find(p => p.id === planetId);
+                    if (planetObj && planetObj.order !== idx + 1) {
+                        slot.classList.add('dropzone-incorrect');
+                        setTimeout(() => slot.classList.remove('dropzone-incorrect'), 3000);
+                    }
+                });
+            }
+        }
+
+        // Full game reset
+        function resetGame() {
+            playSynthSound('click');
+            resetGameNoModeReset();
+            if (currentMode === 'timer') {
+                resetTimer();
+                startTimer();
+            }
+        }
+
+        // Clear everything but keep the currently active mode
+        function resetGameNoModeReset() {
+            currentBoardState = Array(8).fill(null);
+            selectedPlanetId = null;
+            
+            // Rebuild zones
+            createOrbitsAndSlots();
+            populatePlanetsDock();
+            updateInterface();
+            deselectAllPlanets();
+            
+            if (currentMode === 'timer') {
+                updateClueBox("Chrono réinitialisé ! Le temps continue de défiler. Dépêche-toi !", "Défi Chronométré");
+            } else {
+                updateClueBox("Toutes les planètes sont revenues au dock ! Recommence ta maquette du Système solaire.", "Maquette remise à zéro");
+            }
+        }
+
+        // TIMER FUNCTIONS
+        function startTimer() {
+            if (isTimerActive) return;
+            isTimerActive = true;
+            timerInterval = setInterval(() => {
+                elapsedSeconds++;
+                const mins = Math.floor(elapsedSeconds / 60).toString().padStart(2, '0');
+                const secs = (elapsedSeconds % 60).toString().padStart(2, '0');
+                document.getElementById('timer-val').innerText = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            isTimerActive = false;
+        }
+
+        function resetTimer() {
+            stopTimer();
+            elapsedSeconds = 0;
+            document.getElementById('timer-val').innerText = "00:00";
+        }
+
+        // SUCCESS REWARD DIALOG CUES
+        function showSuccessModal(accuracy) {
+            stopTimer();
+            
+            const modal = document.getElementById('success-modal');
+            const scoreDisplay = document.getElementById('modal-score');
+            const timeDisplay = document.getElementById('modal-time');
+            const badgeTitle = document.getElementById('modal-badge-title');
+            const desc = document.getElementById('modal-desc');
+
+            scoreDisplay.innerText = `${accuracy}%`;
+
+            if (currentMode === 'timer') {
+                const mins = Math.floor(elapsedSeconds / 60).toString().padStart(2, '0');
+                const secs = (elapsedSeconds % 60).toString().padStart(2, '0');
+                timeDisplay.innerText = `${mins}:${secs}`;
+                
+                // Speed-based custom badging
+                if (elapsedSeconds <= 30) {
+                    badgeTitle.innerText = "🚀 Maître de la Vitesse Galactique";
+                    desc.innerText = `Record incroyable ! Tu as assemblé le Système Solaire à la vitesse de la lumière en moins de 30 secondes !`;
+                } else if (elapsedSeconds <= 60) {
+                    badgeTitle.innerText = "🌌 Expert du Système Solaire";
+                    desc.innerText = `Superbe performance ! Tu maîtrises l'ordre scientifique des planètes parfaitement en moins d'une minute.`;
+                } else {
+                    badgeTitle.innerText = "🧑‍🚀 Explorateur du Système Solaire";
+                    desc.innerText = `Félicitations ! Tu as patiemment et intelligemment ordonné toute notre famille de planètes autour du Soleil.`;
+                }
+            } else if (currentMode === 'learning') {
+                timeDisplay.innerText = "Apprenti";
+                badgeTitle.innerText = "🧠 Savant de l'Astronomie";
+                desc.innerText = "Bravo ! En t'aidant des indices scientifiques, tu as reconstitué notre Système solaire sans aucune erreur.";
+            } else {
+                timeDisplay.innerText = "Libre";
+                badgeTitle.innerText = "🎨 Architecte Spatial";
+                desc.innerText = "Félicitations ! Ta maquette personnalisée est parfaitement scientifique et dans le bon ordre.";
+            }
+
+            // Open Modal
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.add('opacity-100');
+            }, 50);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('success-modal');
+            modal.classList.remove('opacity-100');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                resetGame();
+            }, 300);
+        }
+
+        function closeModalOnly() {
+            const modal = document.getElementById('success-modal');
+            modal.classList.remove('opacity-100');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // RULES MODAL CONTROLLERS
+        function toggleRulesModal(show) {
+            const rules = document.getElementById('rules-modal');
+            if (show) {
+                rules.classList.remove('hidden');
+                setTimeout(() => rules.classList.add('opacity-100'), 50);
+            } else {
+                rules.classList.remove('opacity-100');
+                setTimeout(() => rules.classList.add('hidden'), 300);
+            }
+        }
+
+        function showQuickInstructions() {
+            playSynthSound('click');
+            toggleRulesModal(true);
+        }
+
+        // COSMIC BONUS ANIMATIONS - Rocket launch!
+        function initRocketAnimation() {
+            // Randomly fly a tiny rocket initially
+            setTimeout(triggerRocketLaunch, 1500);
+        }
+
+        function triggerRocketLaunch() {
+            const container = document.getElementById('rocket-container');
+            const rocket = document.createElement('div');
+            rocket.className = "absolute text-4xl rocket-animation";
+            rocket.style.bottom = "10px";
+            rocket.style.left = "-80px";
+            rocket.innerHTML = "🚀";
+            container.appendChild(rocket);
+
+            // Clean up rocket element after flight path
+            setTimeout(() => {
+                rocket.remove();
+            }, 4500);
+        }
+    </script>
+</body>
+</html>

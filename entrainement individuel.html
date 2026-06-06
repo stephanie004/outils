@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Objectif Système Solaire - CM1</title>
+    <!-- Tailwind CSS pour un design moderne et responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome pour les icônes spatiales -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter et Fredoka pour un style adapté aux enfants -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 40px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 30px),
+                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 40px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+        }
+        h1, h2, h3, .font-child {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Styles personnalisés pour le drag and drop */
+        .planet-slot {
+            transition: all 0.3s ease;
+        }
+        .planet-slot.drag-over {
+            background-color: rgba(59, 130, 246, 0.3);
+            border-color: #3b82f6;
+            transform: scale(1.05);
+        }
+        .draggable-planet {
+            cursor: grab;
+            transition: transform 0.2s;
+        }
+        .draggable-planet:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen pb-12">
+
+    <!-- Header Principal -->
+    <header class="bg-slate-900/80 border-b border-slate-700 backdrop-blur sticky top-0 z-50 py-4 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-4xl">🚀</span>
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-indigo-400">Objectif Système Solaire</h1>
+                    <p class="text-xs sm:text-sm text-cyan-300">Ressources pédagogiques interactives &bull; CM1 (9-10 ans)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="bg-indigo-950/80 border border-indigo-500/30 rounded-full px-4 py-2 flex items-center gap-2">
+                    <span class="text-yellow-400 font-bold text-lg"><i class="fa-solid fa-star animate-pulse"></i> Score Global :</span>
+                    <span id="global-score-badge" class="font-child text-xl font-bold text-white">0 / 0</span>
+                </div>
+                <button onclick="togglePreamble()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-lg text-sm transition flex items-center gap-1">
+                    <i class="fa-solid fa-circle-info"></i> <span class="hidden md:inline">Guide Pédagogique</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 mt-6">
+
+        <!-- 1. AVANT-PROPOS PÉDAGOGIQUE (REPLIABLE) -->
+        <section id="preamble-section" class="bg-slate-900/90 border-2 border-indigo-500/40 rounded-2xl p-6 mb-8 shadow-xl relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-40 h-40 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="flex justify-between items-start border-b border-slate-800 pb-4 mb-4">
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl">👨‍🏫</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-cyan-300">Fiche de l'enseignant &amp; Objectifs</h2>
+                </div>
+                <button onclick="togglePreamble()" class="text-slate-400 hover:text-white text-xl p-1">&times;</button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-slate-300">
+                <!-- Col 1: Infos Générales -->
+                <div class="space-y-3 bg-slate-950/50 p-4 rounded-xl border border-slate-800">
+                    <p><strong class="text-white">Thème :</strong> Le Système solaire (La Terre, un astre actif et singulier)</p>
+                    <p><strong class="text-white">Niveau ciblé :</strong> CM1 (9-10 ans) &bull; Cycle 3</p>
+                    <p><strong class="text-white">Compétences visées (Socle) :</strong></p>
+                    <ul class="list-disc pl-5 space-y-1 text-xs">
+                        <li>Pratiquer des démarches scientifiques et technologiques.</li>
+                        <li>S'approprier des outils et des méthodes (analyser des données, ordonner).</li>
+                        <li>Mobiliser des connaissances pour justifier ses choix.</li>
+                        <li>Communiquer à l'écrit et décoder des messages.</li>
+                    </ul>
+                </div>
+                <!-- Col 2: Objectifs d'apprentissage -->
+                <div class="space-y-3 bg-slate-950/50 p-4 rounded-xl border border-slate-800">
+                    <p class="font-bold text-white flex items-center gap-2"><i class="fa-solid fa-bullseye text-red-400"></i> Objectifs d'apprentissage :</p>
+                    <ul class="list-disc pl-5 space-y-1 text-xs">
+                        <li>Identifier les composants du Système solaire (Soleil, les 8 planètes, comètes, astéroïdes).</li>
+                        <li>Distinguer les planètes telluriques des planètes gazeuses.</li>
+                        <li>Ordonner les planètes selon leur distance au Soleil.</li>
+                        <li>Comprendre les conditions de vie sur Terre comparées aux autres planètes.</li>
+                    </ul>
+                </div>
+                <!-- Col 3: Différenciation & Conseils d'usage -->
+                <div class="space-y-3 bg-slate-950/50 p-4 rounded-xl border border-slate-800">
+                    <p class="font-bold text-white flex items-center gap-2"><i class="fa-solid fa-sliders text-green-400"></i> Différenciation possible :</p>
+                    <ul class="list-disc pl-5 space-y-1 text-xs">
+                        <li><strong class="text-cyan-400">Facile :</strong> Indices très explicites, moins de choix, correction visible pour un guidage pas-à-pas.</li>
+                        <li><strong class="text-yellow-400">Moyen :</strong> Données chiffrées intermédiaires, réflexion requise.</li>
+                        <li><strong class="text-red-400">Difficile :</strong> Raisonnement scientifique avancé, codages plus complexes, justification demandée.</li>
+                        <li><strong class="text-white">En classe (TBI) :</strong> Idéal pour un travail collaboratif ou un défi collectif à l'oral.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800 flex justify-between items-center text-xs text-slate-400">
+                <p><i class="fa-solid fa-lightbulb text-yellow-500"></i> Astuce : Modifiez les filtres ci-dessous pour changer la difficulté et générer de nouveaux contenus adaptés à vos groupes d'élèves.</p>
+                <button onclick="togglePreamble()" class="text-cyan-400 hover:underline">Fermer ce guide</button>
+            </div>
+        </section>
+
+
+        <!-- 2. PANNEAU DE CONFIGURATION / FILTRES -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 mb-8 shadow-md">
+            <h2 class="text-xl font-bold mb-4 flex items-center gap-2 text-white">
+                <i class="fa-solid fa-sliders text-cyan-400"></i> Personnaliser la mission d'apprentissage
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Niveau de difficulté -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-2">Niveau de difficulté</label>
+                    <select id="filter-difficulty" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-cyan-500">
+                        <option value="easy">Facile (Découverte)</option>
+                        <option value="medium" selected>Moyen (Entraînement)</option>
+                        <option value="hard">Difficile (Expert !)</option>
+                    </select>
+                </div>
+
+                <!-- Nombre de questions / défis -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-2">Taille des activités</label>
+                    <select id="filter-size" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-cyan-500">
+                        <option value="short">Légère (3 questions / éléments)</option>
+                        <option value="medium" selected>Standard (5 questions / éléments)</option>
+                        <option value="long">Maxi-Challenge (7 questions / éléments)</option>
+                    </select>
+                </div>
+
+                <!-- Affichage des corrections directes -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-2">Affichage des corrections</label>
+                    <select id="filter-correction" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-cyan-500">
+                        <option value="immediate" selected>Immédiat (Feedback en temps réel)</option>
+                        <option value="end">À la fin (Validation globale)</option>
+                    </select>
+                </div>
+
+                <!-- Bouton de génération -->
+                <div class="flex items-end">
+                    <button onclick="generateNewActivities()" class="w-full bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-indigo-500/20 hover:shadow-cyan-500/20 transform hover:-translate-y-0.5 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-rotate text-lg"></i>
+                        <span>Générer de nouvelles ressources</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ZONE DES 5 ACTIVITÉS INTERACTIVES -->
+        <main class="space-y-8">
+
+            <!-- ACTIVITÉ 1: DÉTECTIVE DU SYSTÈME SOLAIRE -->
+            <article class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-md relative">
+                <div class="absolute -top-3 left-6 bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 text-xs font-black uppercase px-3 py-1 rounded-full flex items-center gap-1">
+                    <i class="fa-solid fa-magnifying-glass"></i> Activité 1 : Observer &amp; Comprendre
+                </div>
+                
+                <div class="mt-2 flex flex-col md:flex-row justify-between md:items-center gap-2 border-b border-slate-800 pb-4 mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-white font-child">L'Enquête : Détective du Système solaire</h3>
+                        <p class="text-xs text-slate-400">Lis attentivement les indices scientifiques pour démasquer l'astre secret ou la planète mystère !</p>
+                    </div>
+                    <div id="act1-badge" class="self-start md:self-auto bg-slate-800 text-emerald-400 px-3 py-1 rounded-lg text-xs font-mono font-bold border border-emerald-500/20">
+                        Difficulté : <span class="difficulty-label">Moyen</span>
+                    </div>
+                </div>
+
+                <!-- Contenu de l'Activité 1 -->
+                <div id="act1-content" class="space-y-6">
+                    <!-- Généré dynamiquement -->
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-800 flex flex-wrap justify-between items-center gap-4">
+                    <div id="act1-feedback" class="text-sm font-semibold"></div>
+                    <button onclick="checkActivity1()" id="act1-check-btn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 py-2.5 rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-circle-check"></i> Soumettre l'enquête
+                    </button>
+                </div>
+            </article>
+
+
+            <!-- ACTIVITÉ 2: MISSION SPATIALE -->
+            <article class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-md relative">
+                <div class="absolute -top-3 left-6 bg-gradient-to-r from-amber-500 to-red-500 text-slate-950 text-xs font-black uppercase px-3 py-1 rounded-full flex items-center gap-1">
+                    <i class="fa-solid fa-rocket"></i> Activité 2 : Résoudre &amp; Raisonner
+                </div>
+                
+                <div class="mt-2 flex flex-col md:flex-row justify-between md:items-center gap-2 border-b border-slate-800 pb-4 mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-white font-child">La Grande Préparation : Mission Spatiale !</h3>
+                        <p class="text-xs text-slate-400">Tu prépares une expédition scientifique. Choisis avec soin tes équipements selon l'environnement hostile de la destination.</p>
+                    </div>
+                    <div id="act2-badge" class="self-start md:self-auto bg-slate-800 text-amber-400 px-3 py-1 rounded-lg text-xs font-mono font-bold border border-amber-500/20">
+                        Difficulté : <span class="difficulty-label">Moyen</span>
+                    </div>
+                </div>
+
+                <!-- Contenu de l'Activité 2 -->
+                <div id="act2-content" class="space-y-6">
+                    <!-- Généré dynamiquement -->
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-800 flex flex-wrap justify-between items-center gap-4">
+                    <div id="act2-feedback" class="text-sm font-semibold"></div>
+                    <button onclick="checkActivity2()" id="act2-check-btn" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-6 py-2.5 rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved"></i> Lancer le décollage
+                    </button>
+                </div>
+            </article>
+
+
+            <!-- ACTIVITÉ 3: CONSTRUIS TON SYSTEME SOLAIRE (ORDONNER LES PLANÈTES) -->
+            <article class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-md relative">
+                <div class="absolute -top-3 left-6 bg-gradient-to-r from-blue-500 to-indigo-500 text-slate-950 text-xs font-black uppercase px-3 py-1 rounded-full flex items-center gap-1">
+                    <i class="fa-solid fa-arrows-left-right"></i> Activité 3 : Réinvestir les connaissances
+                </div>
+                
+                <div class="mt-2 flex flex-col md:flex-row justify-between md:items-center gap-2 border-b border-slate-800 pb-4 mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-white font-child">L'Ordonnateur Spatial</h3>
+                        <p class="text-xs text-slate-400">Une force gravitationnelle a mélangé les planètes ! Replace-les dans l'ordre de la plus proche à la plus éloignée du Soleil.</p>
+                    </div>
+                    <div id="act3-badge" class="self-start md:self-auto bg-slate-800 text-blue-400 px-3 py-1 rounded-lg text-xs font-mono font-bold border border-blue-500/20">
+                        Difficulté : <span class="difficulty-label">Moyen</span>
+                    </div>
+                </div>
+
+                <!-- Contenu de l'Activité 3 -->
+                <div id="act3-content" class="space-y-6">
+                    <!-- Zone de Drag-and-Drop ou Tri séquentiel interactif -->
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-800 flex flex-wrap justify-between items-center gap-4">
+                    <div id="act3-feedback" class="text-sm font-semibold"></div>
+                    <button onclick="checkActivity3()" id="act3-check-btn" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-6 py-2.5 rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-globe"></i> Stabiliser l'alignement
+                    </button>
+                </div>
+            </article>
+
+
+            <!-- ACTIVITÉ 4: MESSAGE EXTRATERRESTRE CODÉ -->
+            <article class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-md relative">
+                <div class="absolute -top-3 left-6 bg-gradient-to-r from-purple-500 to-fuchsia-500 text-slate-950 text-xs font-black uppercase px-3 py-1 rounded-full flex items-center gap-1">
+                    <i class="fa-solid fa-user-astronaut"></i> Activité 4 : Communiquer &amp; Décoder
+                </div>
+                
+                <div class="mt-2 flex flex-col md:flex-row justify-between md:items-center gap-2 border-b border-slate-800 pb-4 mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-white font-child">Le Message Chiffré de Kepler</h3>
+                        <p class="text-xs text-slate-400">Des astronomes ont capté un signal mystérieux. Utilise la clé de déchiffrement pour décoder une découverte majeure sur le Système solaire !</p>
+                    </div>
+                    <div id="act4-badge" class="self-start md:self-auto bg-slate-800 text-purple-400 px-3 py-1 rounded-lg text-xs font-mono font-bold border border-purple-500/20">
+                        Difficulté : <span class="difficulty-label">Moyen</span>
+                    </div>
+                </div>
+
+                <!-- Contenu de l'Activité 4 -->
+                <div id="act4-content" class="space-y-6">
+                    <!-- Généré dynamiquement -->
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-800 flex flex-wrap justify-between items-center gap-4">
+                    <div id="act4-feedback" class="text-sm font-semibold"></div>
+                    <button onclick="checkActivity4()" id="act4-check-btn" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-6 py-2.5 rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-key"></i> Décoder la transmission
+                    </button>
+                </div>
+            </article>
+
+
+            <!-- ACTIVITÉ 5: DÉFI "ET SI... ?" (SITUATION PROBLÈME) -->
+            <article class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-md relative">
+                <div class="absolute -top-3 left-6 bg-gradient-to-r from-rose-500 to-pink-500 text-slate-950 text-xs font-black uppercase px-3 py-1 rounded-full flex items-center gap-1">
+                    <i class="fa-solid fa-brain"></i> Activité 5 : Imaginer &amp; Raisonner
+                </div>
+                
+                <div class="mt-2 flex flex-col md:flex-row justify-between md:items-center gap-2 border-b border-slate-800 pb-4 mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-white font-child">Expérience de pensée : Et si... ?</h3>
+                        <p class="text-xs text-slate-400">Mobilise tes connaissances pour résoudre une anomalie du Système solaire. Analyse la situation critique et réponds aux questions.</p>
+                    </div>
+                    <div id="act5-badge" class="self-start md:self-auto bg-slate-800 text-rose-400 px-3 py-1 rounded-lg text-xs font-mono font-bold border border-rose-500/20">
+                        Difficulté : <span class="difficulty-label">Moyen</span>
+                    </div>
+                </div>
+
+                <!-- Contenu de l'Activité 5 -->
+                <div id="act5-content" class="space-y-6">
+                    <!-- Généré dynamiquement -->
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-800 flex flex-wrap justify-between items-center gap-4">
+                    <div id="act5-feedback" class="text-sm font-semibold"></div>
+                    <button onclick="checkActivity5()" id="act5-check-btn" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-6 py-2.5 rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i> Soumettre l'analyse scientifique
+                    </button>
+                </div>
+            </article>
+
+        </main>
+
+        <!-- FOOTER GLOBAL -->
+        <footer class="mt-12 pt-8 border-t border-slate-800 text-center text-slate-500 text-xs space-y-2">
+            <p>Conçu pour l'usage interactif sur ordinateur, tablette et grand écran TBI en classe.</p>
+            <p>&copy; 2026 - Objectif Système Solaire &bull; Outil d'apprentissage en CM1</p>
+        </footer>
+
+    </div>
+
+    <!-- CODE SCRIPT POUR LE FONCTIONNEMENT DES ACTIVITÉS -->
+    <script>
+        // --- DONNÉES SCIENTIFIQUES DE BASE ET CONFIGURATION ---
+        const PLANETS_DATA = [
+            { name: "Mercure", distance: 1, type: "tellurique", temp: "très chaude (jour) / très froide (nuit)", moons: 0, ring: false, size: "petite", order: 1, emoji: "🌑", description: "C'est la planète la plus proche du Soleil. Sa surface est couverte de cratères d'impact." },
+            { name: "Vénus", distance: 2, type: "tellurique", temp: "extrêmement chaude (effet de serre)", moons: 0, ring: false, size: "moyenne (proche de la Terre)", order: 2, emoji: "🪐", description: "Aussi appelée l'Étoile du Berger, elle est entourée d'un épais nuage de gaz toxique piégeant la chaleur." },
+            { name: "Terre", distance: 3, type: "tellurique", temp: "tempérée (idéale pour la vie)", moons: 1, ring: false, size: "moyenne", order: 3, emoji: "🌍", description: "Notre planète bleue, la seule connue abritant de l'eau liquide et la vie terrestre." },
+            { name: "Mars", distance: 4, type: "tellurique", temp: "froide", moons: 2, ring: false, size: "petite", order: 4, emoji: "🔴", description: "La planète rouge. Elle tire sa couleur de la rouille de son sol de fer et possède de grands volcans éteints." },
+            { name: "Jupiter", distance: 5, type: "gazeuse", temp: "très froide", moons: 95, ring: true, size: "gigantesque", order: 5, emoji: "🟠", description: "La plus grande planète du Système solaire, reconnaissable à sa grande tempête rouge." },
+            { name: "Saturne", distance: 6, type: "gazeuse", temp: "très froide", moons: 146, ring: true, size: "très grande", order: 6, emoji: "🪐", description: "Célèbre pour ses somptueux anneaux brillants formés de glace, de poussière et de débris de roches." },
+            { name: "Uranus", distance: 7, type: "gazeuse", temp: "glaciale", moons: 28, ring: true, size: "grande", order: 7, emoji: "🔵", description: "Une géante de glace de couleur bleu-vert qui tourne de manière très inclinée sur son côté." },
+            { name: "Neptune", distance: 8, type: "gazeuse", temp: "glaciale", moons: 16, ring: true, size: "grande", order: 8, emoji: "🧊", description: "La planète la plus éloignée du Soleil, balayée par des vents furieux plus rapides que le son." }
+        ];
+
+        // Objets secondaires du Système solaire
+        const OTHER_BODIES = {
+            soleil: { name: "Le Soleil", type: "étoile", emoji: "☀️", info: "L'étoile au centre du Système solaire, une boule de feu géante produisant chaleur et lumière." },
+            lune: { name: "La Lune", type: "satellite", emoji: "🌙", info: "Le satellite naturel de la Terre, faisant le tour de celle-ci en environ 28 jours." },
+            asteroide: { name: "La Ceinture d'Astéroïdes", type: "ceinture", emoji: "☄️", info: "Une zone de roches flottantes située principalement entre Mars et Jupiter." },
+            comete: { name: "Une Comète", type: "comete", emoji: "☄️", info: "Un corps de glace et de poussière qui développe une longue queue lumineuse en s'approchant du Soleil." }
+        };
+
+        // État de score global de l'utilisateur
+        let scores = {
+            act1: { current: 0, max: 0, done: false },
+            act2: { current: 0, max: 0, done: false },
+            act3: { current: 0, max: 0, done: false },
+            act4: { current: 0, max: 0, done: false },
+            act5: { current: 0, max: 0, done: false }
+        };
+
+        // --- GESTION DU GUIDE PÉDAGOGIQUE ---
+        function togglePreamble() {
+            const preamble = document.getElementById('preamble-section');
+            preamble.classList.toggle('hidden');
+        }
+
+        // --- MAJ DE L'AFFICHAGE DU SCORE GLOBAL ---
+        function updateGlobalScore() {
+            let totalCurrent = 0;
+            let totalMax = 0;
+            Object.values(scores).forEach(s => {
+                totalCurrent += s.current;
+                totalMax += s.max;
+            });
+            document.getElementById('global-score-badge').innerText = `${totalCurrent} / ${totalMax}`;
+        }
+
+        // --- GÉNÉRATION GLOBALE AU CHARGEMENT OU BOUTON RE-GÉNÉRER ---
+        window.onload = function() {
+            generateNewActivities();
+        };
+
+        function generateNewActivities() {
+            // Récupérer les filtres
+            const difficulty = document.getElementById('filter-difficulty').value;
+            const size = document.getElementById('filter-size').value;
+            const showCorrection = document.getElementById('filter-correction').value;
+
+            // Mettre à jour les labels de difficulté sur les cartes
+            document.querySelectorAll('.difficulty-label').forEach(el => {
+                let diffFr = difficulty === 'easy' ? 'Facile' : (difficulty === 'medium' ? 'Moyen' : 'Difficile');
+                el.innerText = diffFr;
+                
+                // Style de couleur du badge
+                let parent = el.parentElement;
+                parent.className = "self-start md:self-auto bg-slate-800 px-3 py-1 rounded-lg text-xs font-mono font-bold border";
+                if (difficulty === 'easy') {
+                    parent.classList.add('text-emerald-400', 'border-emerald-500/20');
+                } else if (difficulty === 'medium') {
+                    parent.classList.add('text-amber-400', 'border-amber-500/20');
+                } else {
+                    parent.classList.add('text-red-400', 'border-red-500/20');
+                }
+            });
+
+            // Réinitialiser les scores locaux
+            scores = {
+                act1: { current: 0, max: 0, done: false },
+                act2: { current: 0, max: 0, done: false },
+                act3: { current: 0, max: 0, done: false },
+                act4: { current: 0, max: 0, done: false },
+                act5: { current: 0, max: 0, done: false }
+            };
+            updateGlobalScore();
+
+            // Lancer les générateurs d'activités individuelles
+            initActivity1(difficulty, size);
+            initActivity2(difficulty, size);
+            initActivity3(difficulty, size);
+            initActivity4(difficulty, size);
+            initActivity5(difficulty, size);
+        }
+
+
+        // ==========================================
+        // ACTIVITÉ 1 : DÉTECTIVE DU SYSTÈME SOLAIRE (Indices)
+        // ==========================================
+        let act1Answers = {}; // Conserve la bonne réponse pour comparaison
+
+        function initActivity1(difficulty, size) {
+            const contentDiv = document.getElementById('act1-content');
+            const feedbackDiv = document.getElementById('act1-feedback');
+            const checkBtn = document.getElementById('act1-check-btn');
+            
+            // Reset
+            contentDiv.innerHTML = "";
+            feedbackDiv.innerHTML = "";
+            checkBtn.disabled = false;
+            checkBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            // Sélectionner une cible d'enquête aléatoirement
+            const pools = [...PLANETS_DATA, OTHER_BODIES.soleil, OTHER_BODIES.lune, OTHER_BODIES.comete];
+            const target = pools[Math.floor(Math.random() * pools.length)];
+            
+            // Générer les indices selon le niveau
+            let indices = [];
+            if (target.type === "tellurique" || target.type === "gazeuse") {
+                // C'est une planète
+                if (difficulty === 'easy') {
+                    indices.push(`Je suis une planète de type <span class="text-cyan-400 font-bold">${target.type}</span>.`);
+                    indices.push(`Mon apparence ressemble beaucoup à mon emoji : <span class="text-2xl">${target.emoji}</span>.`);
+                    indices.push(`Je suis à la position numéro <span class="text-cyan-400 font-bold">${target.order}</span> par rapport au Soleil.`);
+                } else if (difficulty === 'medium') {
+                    indices.push(`Je suis une planète de taille <span class="text-amber-400 font-semibold">${target.size}</span>.`);
+                    indices.push(`J'ai exactement <span class="text-amber-400 font-semibold">${target.moons} satellite(s) naturel(s)</span>.`);
+                    indices.push(`${target.ring ? "Je possède des anneaux autour de moi." : "Je n'ai pas d'anneaux visibles."}`);
+                } else { // Hard
+                    indices.push(`Sur ma surface, la température y est <span class="text-red-400 font-bold">${target.temp}</span>.`);
+                    indices.push(`Pour me trouver, cherche une planète de type <span class="text-red-400 font-bold">${target.type}</span>.`);
+                    indices.push(`Ma description secrète : "${target.description.slice(0, 45)}..."`);
+                }
+            } else {
+                // C'est un astre secondaire
+                if (difficulty === 'easy') {
+                    indices.push(`Je suis un objet céleste de type <span class="text-cyan-400 font-bold">${target.type}</span>.`);
+                    indices.push(`On me reconnaît à l'emoji : <span class="text-2xl">${target.emoji}</span>.`);
+                } else {
+                    indices.push(`Je suis classé comme un(e) <span class="text-amber-400 font-bold">${target.type}</span>.`);
+                    indices.push(`Un indice de mon identité : ${target.info.slice(0, 40)}...`);
+                }
+            }
+
+            // Nombre d'indices affichés dépend du filtre
+            let finalIndices = [...indices];
+            if (size === 'short') finalIndices = finalIndices.slice(0, 2);
+            if (size === 'long' && indices.length < 3) {
+                finalIndices.push("Je fais pleinement partie de notre magnifique univers.");
+            }
+
+            // Générer le HTML
+            let html = `
+                <div class="bg-slate-950/60 p-5 rounded-xl border border-slate-800 flex flex-col md:flex-row gap-6 items-center">
+                    <div class="text-5xl animate-bounce">🕵️‍♂️</div>
+                    <div class="space-y-3 flex-1">
+                        <h4 class="text-lg font-bold text-slate-200">Rapport d'enquête de l'astronome :</h4>
+                        <ul class="space-y-2">
+                            ${finalIndices.map((ind, i) => `
+                                <li class="flex items-start gap-2 text-sm bg-slate-900/80 p-2.5 rounded border border-slate-800">
+                                    <span class="text-cyan-500 font-bold">Indice ${i+1} :</span> 
+                                    <span>${ind}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <label class="block text-sm font-semibold text-slate-300">Qui suis-je ? Sélectionne la bonne réponse :</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            `;
+
+            // Proposer des choix (la bonne réponse + 3 distracteurs)
+            let allChoices = [target.name];
+            let listPool = [...PLANETS_DATA, OTHER_BODIES.soleil, OTHER_BODIES.lune, OTHER_BODIES.comete];
+            while (allChoices.length < 4) {
+                let randomChoice = listPool[Math.floor(Math.random() * listPool.length)].name;
+                if (!allChoices.includes(randomChoice)) {
+                    allChoices.push(randomChoice);
+                }
+            }
+            // Mélanger les choix
+            allChoices.sort(() => Math.random() - 0.5);
+
+            allChoices.forEach(choice => {
+                html += `
+                    <label class="flex items-center gap-3 bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3 rounded-xl cursor-pointer transition select-none">
+                        <input type="radio" name="act1-choice" value="${choice}" class="w-4 h-4 text-cyan-500 focus:ring-cyan-500 bg-slate-900 border-slate-700">
+                        <span class="text-sm text-slate-200 font-semibold">${choice}</span>
+                    </label>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+
+            contentDiv.innerHTML = html;
+            
+            // Sauvegarder l'état pour correction
+            act1Answers = {
+                correct: target.name,
+                explanation: target.description || target.info || ""
+            };
+            
+            scores.act1.max = 10;
+        }
+
+        function checkActivity1() {
+            if (scores.act1.done) return;
+            
+            const selected = document.querySelector('input[name="act1-choice"]:checked');
+            const feedbackDiv = document.getElementById('act1-feedback');
+            const checkBtn = document.getElementById('act1-check-btn');
+
+            if (!selected) {
+                feedbackDiv.innerHTML = `<span class="text-rose-400 font-semibold"><i class="fa-solid fa-triangle-exclamation"></i> Tu dois d'abord sélectionner un suspect !</span>`;
+                return;
+            }
+
+            const answer = selected.value;
+            const isCorrect = (answer === act1Answers.correct);
+
+            if (isCorrect) {
+                scores.act1.current = 10;
+                feedbackDiv.innerHTML = `
+                    <div class="text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 p-3 rounded-xl">
+                        <p class="font-bold"><i class="fa-solid fa-circle-check"></i> Félicitations détective ! C'est la bonne réponse.</p>
+                        <p class="text-xs text-emerald-300 mt-1">${act1Answers.explanation}</p>
+                    </div>
+                `;
+            } else {
+                scores.act1.current = 0;
+                feedbackDiv.innerHTML = `
+                    <div class="text-rose-400 bg-rose-950/40 border border-rose-500/20 p-3 rounded-xl">
+                        <p class="font-bold"><i class="fa-solid fa-circle-xmark"></i> Mauvaise piste...</p>
+                        <p class="text-xs text-rose-300 mt-1">La cible recherchée était : <strong class="text-white">${act1Answers.correct}</strong>. ${act1Answers.explanation}</p>
+                    </div>
+                `;
+            }
+
+            scores.act1.done = true;
+            checkBtn.disabled = true;
+            checkBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            updateGlobalScore();
+        }
+
+
+        // ==========================================
+        // ACTIVITÉ 2 : LA GRANDE PRÉPARATION : MISSION SPATIALE !
+        // ==========================================
+        let act2Setup = {};
+
+        function initActivity2(difficulty, size) {
+            const contentDiv = document.getElementById('act2-content');
+            const feedbackDiv = document.getElementById('act2-feedback');
+            const checkBtn = document.getElementById('act2-check-btn');
+            
+            contentDiv.innerHTML = "";
+            feedbackDiv.innerHTML = "";
+            checkBtn.disabled = false;
+            checkBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            // Choisir une destination difficile (température extrême, absence d'atmosphère ou gravité)
+            const destinations = [
+                { name: "Vénus", threat: "Chaleur insoutenable de 460°C et nuages acides", gearNeeded: ["bouclier-thermique", "combinaison-acide"] },
+                { name: "Saturne (Ses Anneaux)", threat: "Température glaciale, débris rocheux tranchants", gearNeeded: ["combinaison-chauffante", "casque-blindage"] },
+                { name: "La Lune", threat: "Absence totale d'air à respirer et gravité faible", gearNeeded: ["reserve-oxygene", "bottes-lestees"] },
+                { name: "Neptune", threat: "Vents extrêmement violents de 2000 km/h et froid extrême", gearNeeded: ["combinaison-chauffante", "ancres-tempete"] }
+            ];
+
+            const dest = destinations[Math.floor(Math.random() * destinations.length)];
+
+            // Éléments disponibles
+            const allGear = [
+                { id: "bouclier-thermique", name: "Bouclier en céramique thermique", desc: "Protège contre la chaleur extrême d'une étoile ou d'un effet de serre massif.", icon: "🔥" },
+                { id: "combinaison-acide", name: "Revêtement anti-corrosif", desc: "Empêche l'acide de détruire la carlingue du rover spatial.", icon: "🧪" },
+                { id: "combinaison-chauffante", name: "Chauffage thermo-nucléaire", desc: "Permet de survivre aux environnements à -180°C des géantes glacées.", icon: "❄️" },
+                { id: "casque-blindage", name: "Blindage anti-météorites", desc: "Coque renforcée pour éviter les perforations dues aux petits débris rocheux.", icon: "🪨" },
+                { id: "reserve-oxygene", name: "Bouteille double oxygène gazeux", desc: "Nécessaire pour respirer là où il n'y a pas d'atmosphère respirable.", icon: "💨" },
+                { id: "bottes-lestees", name: "Propulseurs de sol lourds", desc: "Ajoute du poids artificiel pour ne pas dériver dans l'espace en gravité faible.", icon: "👟" },
+                { id: "ancres-tempete", name: "Harpons de fixation rocheuse", desc: "Sécurise le vaisseau pour résister aux tempêtes et aux bourrasques supersoniques.", icon: "⚓" },
+                { id: "panneaux-solaires", name: "Panneaux photovoltaïques", desc: "Inutiles sur les planètes sombres ou très lointaines comme Neptune.", icon: "☀️" }
+            ];
+
+            // Rendre le design dynamique selon la taille/difficulté
+            let gearToShow = [...allGear];
+            if (difficulty === 'easy') {
+                // Moins de distracteurs
+                gearToShow = allGear.filter(g => dest.gearNeeded.includes(g.id) || g.id === "panneaux-solaires");
+            }
+
+            let html = `
+                <div class="bg-indigo-950/40 border border-indigo-500/20 p-5 rounded-xl space-y-4">
+                    <p class="text-sm text-slate-300">
+                        <strong class="text-white text-base">Plan de Vol :</strong> Tu t'apprêtes à envoyer ton rover sur la planète/astre <span class="text-amber-400 font-extrabold text-base">${dest.name}</span>.<br>
+                        Le capteur indique la menace suivante : <span class="text-rose-400 font-bold">${dest.threat}</span>.
+                    </p>
+                    <div class="p-3 bg-slate-950/80 rounded-lg border border-slate-850 text-xs text-slate-400">
+                        <strong>Objectif de l'astronaute :</strong> Sélectionne l'équipement idéal (tu dois cocher l'ensemble des équipements indispensables pour contrer la menace).
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            `;
+
+            gearToShow.forEach(gear => {
+                html += `
+                    <div class="flex items-start gap-3 bg-slate-800 hover:bg-slate-750 border border-slate-700 p-4 rounded-xl cursor-pointer transition select-none">
+                        <input type="checkbox" name="act2-gear" value="${gear.id}" id="g-${gear.id}" class="mt-1 w-5 h-5 text-amber-500 focus:ring-amber-500 bg-slate-900 border-slate-700 rounded">
+                        <label for="g-${gear.id}" class="flex-1 cursor-pointer">
+                            <span class="text-base font-bold text-slate-100 flex items-center gap-2">
+                                <span>${gear.icon}</span> ${gear.name}
+                            </span>
+                            <span class="block text-xs text-slate-400 mt-1">${gear.desc}</span>
+                        </label>
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+
+            contentDiv.innerHTML = html;
+
+            act2Setup = {
+                correctKeys: dest.gearNeeded,
+                destination: dest.name,
+                explanation: `Pour survivre à ${dest.name}, il fallait impérativement parer la menace de "${dest.threat}" avec les technologies adaptées.`
+            };
+
+            scores.act2.max = 10;
+        }
+
+        function checkActivity2() {
+            if (scores.act2.done) return;
+
+            const selectedCheckboxes = document.querySelectorAll('input[name="act2-gear"]:checked');
+            const feedbackDiv = document.getElementById('act2-feedback');
+            const checkBtn = document.getElementById('act2-check-btn');
+
+            let chosenIds = [];
+            selectedCheckboxes.forEach(cb => chosenIds.push(cb.value));
+
+            if (chosenIds.length === 0) {
+                feedbackDiv.innerHTML = `<span class="text-rose-400 font-semibold"><i class="fa-solid fa-triangle-exclamation"></i> Sélectionne au moins un équipement de survie !</span>`;
+                return;
+            }
+
+            // Vérifier s'il manque des éléments requis, ou s'il y a des intrus
+            let misses = act2Setup.correctKeys.filter(id => !chosenIds.includes(id));
+            let extra = chosenIds.filter(id => !act2Setup.correctKeys.includes(id));
+
+            let success = (misses.length === 0 && extra.length === 0);
+
+            if (success) {
+                scores.act2.current = 10;
+                feedbackDiv.innerHTML = `
+                    <div class="text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 p-3 rounded-xl">
+                        <p class="font-bold"><i class="fa-solid fa-circle-check"></i> Décollage réussi sans encombre !</p>
+                        <p class="text-xs text-emerald-300 mt-1">${act2Setup.explanation}</p>
+                    </div>
+                `;
+            } else {
+                scores.act2.current = Math.max(0, 10 - (misses.length * 4) - (extra.length * 2));
+                feedbackDiv.innerHTML = `
+                    <div class="text-rose-400 bg-rose-950/40 border border-rose-500/20 p-3 rounded-xl">
+                        <p class="font-bold"><i class="fa-solid fa-circle-xmark"></i> Échec critique de la mission.</p>
+                        <p class="text-xs text-rose-300 mt-1">
+                            ${misses.length > 0 ? `Il te manquait des protections critiques : <strong class="text-white">${misses.join(', ')}</strong>.` : ''}
+                            ${extra.length > 0 ? `Tu as emporté du matériel superflu et trop lourd : <strong class="text-white">${extra.join(', ')}</strong>.` : ''}
+                            <span class="block mt-1">${act2Setup.explanation}</span>
+                        </p>
+                    </div>
+                `;
+            }
+
+            scores.act2.done = true;
+            checkBtn.disabled = true;
+            checkBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            updateGlobalScore();
+        }
+
+
+        // ==========================================
+        // ACTIVITÉ 3 : ORDONNER LES PLANÈTES (Distance au Soleil)
+        // ==========================================
+        let act3Order = [];
+
+        function initActivity3(difficulty, size) {
+            const contentDiv = document.getElementById('act3-content');
+            const feedbackDiv = document.getElementById('act3-feedback');
+            const checkBtn = document.getElementById('act3-check-btn');
+
+            contentDiv.innerHTML = "";
+            feedbackDiv.innerHTML = "";
+            checkBtn.disabled = false;
+            checkBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            // Choisir un ensemble de planètes selon les filtres
+            let count = size === 'short' ? 4 : (size === 'medium' ? 6 : 8);
+            
+            // Prendre un sous-ensemble trié
+            let sortedPlanets = [...PLANETS_DATA].sort((a,b) => a.order - b.order);
+            if (count < 8) {
+                // Pour réduire le nombre d'éléments, on en supprime quelques uns au hasard, tout en gardant l'ordre logique
+                while(sortedPlanets.length > count) {
+                    let randIndex = Math.floor(Math.random() * sortedPlanets.length);
+                    sortedPlanets.splice(randIndex, 1);
+                }
+            }
+
+            // Conserver la séquence d'ordre attendue
+            act3Order = sortedPlanets.map(p => p.name);
+
+            // Mélanger la séquence pour la présentation initiale de l'élève
+            let shuffledPlanets = [...sortedPlanets].sort(() => Math.random() - 0.5);
+
+            let html = `
+                <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-850 space-y-4">
+                    <p class="text-xs sm:text-sm text-slate-300">
+                        <i class="fa-solid fa-arrow-down-wide-short text-blue-400"></i> Utilisez les boutons <strong>Monter ⬆️</strong> et <strong>Descendre ⬇️</strong> pour classer les planètes de la 
+                        <strong class="text-cyan-400">plus proche du Soleil (en haut)</strong> à la <strong class="text-indigo-400">plus éloignée (en bas)</strong>.
+                    </p>
+                </div>
+
+                <!-- Zone de réorganisation -->
+                <div class="space-y-2" id="planet-sortable-list">
+            `;
+
+            shuffledPlanets.forEach((planet, index) => {
+                html += `
+                    <div data-name="${planet.name}" class="planet-item flex items-center justify-between bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 p-3 rounded-xl transition duration-150">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">${planet.emoji}</span>
+                            <div>
+                                <span class="font-bold text-white text-sm sm:text-base">${planet.name}</span>
+                                <span class="block text-xs text-slate-400">Planète de type ${planet.type}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="movePlanetItem(this, 'up')" class="bg-slate-750 hover:bg-slate-700 text-slate-200 border border-slate-600/50 p-1.5 rounded-lg text-xs transition duration-150" title="Déplacer vers le haut">
+                                ⬆️ Monter
+                            </button>
+                            <button onclick="movePlanetItem(this, 'down')" class="bg-slate-750 hover:bg-slate-700 text-slate-200 border border-slate-600/50 p-1.5 rounded-lg text-xs transition duration-150" title="Déplacer vers le bas">
+                                ⬇️ Descendre
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+
+            contentDiv.innerHTML = html;
+            scores.act3.max = 10;
+        }
+
+        // Fonction d'interactivité : déplacement d'un élément dans la liste
+        function movePlanetItem(button, direction) {
+            const item = button.closest('.planet-item');
+            const parent = item.parentNode;
+            
+            if (direction === 'up') {
+                const previous = item.previousElementSibling;
+                if (previous) {
+                    parent.insertBefore(item, previous);
+                }
+            } else if (direction === 'down') {
+                const next = item.nextElementSibling;
+                if (next) {
+                    parent.insertBefore(next, item);
+                }
+            }
+        }
+
+        function checkActivity3() {
+            if (scores.act3.done) return;
+
+            const feedbackDiv = document.getElementById('act3-feedback');
+            const checkBtn = document.getElementById('act3-check-btn');
+            
+            // Extraire l'ordre actuel de l'interface utilisateur
+            const items = document.querySelectorAll('.planet-item');
+            let userOrder = [];
+            items.forEach(it => {
+                userOrder.push(it.getAttribute('data-name'));
+            });
+
+            // Comparer élément par élément
+            let correctCount = 0;
+            let detailLog = [];
+            
+            userOrder.forEach((name, idx) => {
+                let correctIndex = act3Order.indexOf(name);
+                if (correctIndex === idx) {
+                    correctCount++;
+                    detailLog.push(`<span class="text-emerald-400">&bull; ${name} : bien placée</span>`);
+                } else {
+                    detailLog.push(`<span class="text-rose-300">&bull; ${name} : mal placée (elle devrait être en position ${correctIndex + 1})</span>`);
+                }
+            });
+
+            let scoreEarned = Math.round((correctCount / act3Order.length) * 10);
+            scores.act3.current = scoreEarned;
+
+            if (scoreEarned === 10) {
+                feedbackDiv.innerHTML = `
+                    <div class="text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 p-3 rounded-xl">
+                        <p class="font-bold"><i class="fa-solid fa-circle-check"></i> Superbe maîtrise du Système solaire ! Toutes les planètes sont alignées.</p>
+                        <p class="text-xs text-emerald-300 mt-1">L'ordre à partir du Soleil : ${act3Order.join(' &rarr; ')}</p>
+                    </div>
+                `;
+            } else {
+                feedbackDiv.innerHTML = `
+                    <div class="text-rose-400 bg-rose-950/40 border border-rose-500/20 p-3 rounded-xl">
+                        <p class="font-bold"><i class="fa-solid fa-circle-xmark"></i> Ton score : ${scoreEarned} / 10</p>
+                        <p class="text-xs text-rose-300 mt-1">Vérifie l'ordre attendu :</p>
+                        <div class="grid grid-cols-2 gap-1 text-xs mt-2 bg-slate-950/30 p-2 rounded">
+                            ${detailLog.join('')}
+                        </div>
+                        <p class="text-xs text-white mt-2">La bonne configuration : ${act3Order.join(' &rarr; ')}</p>
+                    </div>
+                `;
+            }
+
+            scores.act3.done = true;
+            checkBtn.disabled = true;
+            checkBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            updateGlobalScore();
+        }
+
+
+        // ==========================================
+        // ACTIVITÉ 4 : MESSAGE EXTRATERRESTRE CODÉ
+        // ==========================================
+        let act4Solution = "";
+
+        function initActivity4(difficulty, size) {
+            const contentDiv = document.getElementById('act4-content');
+            const feedbackDiv = document.getElementById('act4-feedback');
+            const checkBtn = document.getElementById('act4-check-btn');
+
+            contentDiv.innerHTML = "";
+            feedbackDiv.innerHTML = "";
+            checkBtn.disabled = false;
+            checkBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            // Messages scientifiques possibles
+            const sentences = [
+                { text: "LE SOLEIL EST UNE ETOILE", help: "L'étoile centrale qui éclaire et chauffe toutes les planètes." },
+                { text: "MARS EST LA PLANETE ROUGE", help: "Elle doit sa coloration à la présence d'oxyde de fer (rouille) dans son sol." },
+                { text: "LA TERRE COMPORTE DE L EAU", help: "L'eau liquide recouvre près de soixante-dix pour cent de notre planète." },
+                { text: "SATURNE A DE BEAUX ANNEAUX", help: "Composés principalement de poussières célestes, de glace pure et de débris de roches." },
+                { text: "JUPITER EST GIGANTESQUE", help: "Elle est tellement vaste que toutes les autres planètes s'inséreraient en son sein." }
+            ];
+
+            const selectedSentenceObj = sentences[Math.floor(Math.random() * sentences.length)];
+            const rawText = selectedSentenceObj.text;
+            act4Solution = rawText;
+
+            // Clé de chiffrement simple (César simple ou substitution de symboles/chiffres)
+            // Pour des CM1, une substitution chiffrée A=1, B=2, C=3... est parfaite et amusante.
+            const cipherText = rawText.split('').map(char => {
+                if (char === ' ') return ' / ';
+                const code = char.charCodeAt(0) - 64; // A = 65 -> 1
+                if (code >= 1 && code <= 26) return code;
+                return char; // Conserver les apostrophes s'il y en a
+            }).join(' ');
+
+            // Proposer une aide personnalisable selon la difficulté
+            let keyHelpHTML = "";
+            if (difficulty === 'easy') {
+                keyHelpHTML = `
+                    <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl grid grid-cols-6 sm:grid-cols-13 gap-1 text-center text-xs text-slate-300">
+                        <div>A=1</div><div>B=2</div><div>C=3</div><div>D=4</div><div>E=5</div><div>F=6</div><div>G=7</div>
+                        <div>H=8</div><div>I=9</div><div>J=10</div><div>K=11</div><div>L=12</div><div>M=13</div><div>N=14</div>
+                        <div>O=15</div><div>P=16</div><div>Q=17</div><div>R=18</div><div>S=19</div><div>T=20</div><div>U=21</div>
+                        <div>V=22</div><div>W=23</div><div>X=24</div><div>Y=25</div><div>Z=26</div>
+                    </div>
+                `;
+            } else if (difficulty === 'medium') {
+                keyHelpHTML = `
+                    <div class="p-2 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300">
+                        💡 <strong class="text-white">Clé de décodage :</strong> Les chiffres correspondent à la position de la lettre dans l'alphabet (A = 1, B = 2, C = 3... et Z = 26). Le symbole <strong class="text-indigo-400">/</strong> représente un espace entre les mots.
+                    </div>
+                `;
+            } else {
+                keyHelpHTML = `
+                    <div class="p-2 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300">
+                        ⚡ <strong class="text-red-400">Mode Expert :</strong> Aucun alphabet d'aide fourni ! Rappelle-toi : <strong class="text-white">A = 1</strong> et <strong class="text-white">Z = 26</strong>. Reconstitue les mots !
+                    </div>
+                `;
+            }
+
+            let html = `
+                <div class="bg-indigo-950/40 border border-indigo-500/20 p-5 rounded-xl space-y-4">
+                    <p class="text-sm text-slate-300">
+                        <span class="text-2xl">📻</span> Un signal radio mystérieux en provenance des confins du Système solaire a été intercepté :
+                    </p>
+                    <div class="bg-slate-950 p-4 rounded-xl font-mono text-center tracking-wider text-xl font-bold text-cyan-300 border border-cyan-500/30">
+                        ${cipherText}
+                    </div>
+                    ${keyHelpHTML}
+                </div>
+
+                <div class="space-y-3">
+                    <label class="block text-sm font-semibold text-slate-300">Écris le message déchiffré en lettres majuscules :</label>
+                    <input type="text" id="act4-user-input" class="w-full bg-slate-800 border-2 border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500 font-mono text-lg tracking-wide uppercase" placeholder="Tape le message secret ici...">
+                    <p class="text-xs text-slate-400 font-serif italic"><i class="fa-solid fa-circle-info"></i> Indice sur le sens physique : ${selectedSentenceObj.help}</p>
+                </div>
+            `;
+
+            contentDiv.innerHTML = html;
+            scores.act4.max = 10;
+        }
+
+        function checkActivity4() {
+            if (scores.act4.done) return;
+
+            const userInputEl = document.getElementById('act4-user-input');
+            const feedbackDiv = document.getElementById('act4-feedback');
+            const checkBtn = document.getElementById('act4-check-btn');
+
+            if (!userInputEl) return;
+
+            // Retirer les espaces superflus avant et après, conversion robuste
+            let rawUser = userInputEl.value.trim().toUpperCase();
+            // Standardiser les accents et espaces doubles pour éviter de pénaliser l'élève sur des détails
+            let userAns = rawUser.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ' ');
+            let targetAns = act4Solution.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ' ');
+
+            if (userAns === "") {
+                feedbackDiv.innerHTML = `<span class="text-rose-400 font-semibold"><i class="fa-solid fa-triangle-exclamation"></i> Tu dois entrer une proposition !</span>`;
+                return;
+            }
+
+            if (userAns === targetAns) {
+                scores.act4.current = 10;
+                feedbackDiv.innerHTML = `
+                    <div class="text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 p-3 rounded-xl">
+                        <p class="font-bold"><i class="fa-solid fa-circle-check"></i> Superbe ! Signal décodé avec brio !</p>
+                        <p class="text-xs text-emerald-300 mt-1">Le message était : <strong class="text-white">"${act4Solution}"</strong>.</p>
+                    </div>
+                `;
+            } else {
+                // Donner des points de consolation si c'est très proche
+                let correctChars = 0;
+                for(let i = 0; i < Math.min(userAns.length, targetAns.length); i++) {
+                    if (userAns[i] === targetAns[i]) correctChars++;
+                }
+                let ratio = correctChars / targetAns.length;
+                let finalScore = ratio > 0.6 ? 5 : 0;
+                scores.act4.current = finalScore;
+
+                feedbackDiv.innerHTML = `
+                    <div class="text-rose-400 bg-rose-950/40 border border-rose-500/20 p-3 rounded-xl">
+                        <p class="font-bold"><i class="fa-solid fa-circle-xmark"></i> Oups, ce n'est pas tout à fait correct.</p>
+                        <p class="text-xs text-rose-300 mt-1">
+                            Tu as écrit : <span class="line-through text-slate-400">${rawUser}</span>.<br>
+                            Le message exact décodé était : <strong class="text-white">"${act4Solution}"</strong>.
+                        </p>
+                    </div>
+                `;
+            }
+
+            scores.act4.done = true;
+            checkBtn.disabled = true;
+            checkBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            updateGlobalScore();
+        }
+
+
+        // ==========================================
+        // ACTIVITÉ 5 : DÉFI "ET SI... ?" (SITUATION PROBLÈME)
+        // ==========================================
+        let act5CorrectIndex = -1;
+
+        function initActivity5(difficulty, size) {
+            const contentDiv = document.getElementById('act5-content');
+            const feedbackDiv = document.getElementById('act5-feedback');
+            const checkBtn = document.getElementById('act5-check-btn');
+
+            contentDiv.innerHTML = "";
+            feedbackDiv.innerHTML = "";
+            checkBtn.disabled = false;
+            checkBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            const scenarios = [
+                {
+                    title: "L'éloignement orbital terrestre",
+                    question: "Et si... la Terre s'éloignait brusquement de son orbite pour se placer entre Saturne et Uranus ?",
+                    threat: "Un refroidissement planétaire immédiat de notre atmosphère.",
+                    explanation: "La Terre s'éloignerait considérablement du Soleil, notre seule et unique source de chaleur intense. Elle se situerait alors dans la zone glacée du Système solaire, provoquant la solidification immédiate de l'eau liquide (les océans) nécessaire au maintien de la vie biologique complexe.",
+                    options: [
+                        { text: "Les océans s'évaporeraient immédiatement sous l'effet d'un rayonnement accru du Soleil.", isCorrect: false },
+                        { text: "Toute l'eau liquide de la Terre gèlerait complètement à cause de la trop grande distance avec le Soleil.", isCorrect: true },
+                        { text: "La Terre se transformerait en étoile lumineuse géante gazeuse en fusion.", isCorrect: false },
+                        { text: "Il n'y aurait aucun changement, car la distance au Soleil ne modifie pas les climats d'une planète.", isCorrect: false }
+                    ]
+                },
+                {
+                    title: "La disparition du Soleil",
+                    question: "Et si... le Soleil s'éteignait d'un coup dans le Système solaire ?",
+                    threat: "Une nuit éternelle et la perte de l'attraction gravitationnelle.",
+                    explanation: "Sans le Soleil, il n'y aurait plus d'énergie lumineuse permettant la photosynthèse des plantes vertes, base de la chaîne alimentaire. De plus, sans la gravité du Soleil pour les retenir sur leur orbite, toutes les planètes dériveraient tout droit dans le vide spatial intersidéral.",
+                    options: [
+                        { text: "Les planètes continueraient de tourner exactement de la même manière dans l'obscurité totale.", isCorrect: false },
+                        { text: "Toutes les planètes s'échapperaient en ligne droite dans le vide stellaire profond, privées d'attraction gravitationnelle.", isCorrect: true },
+                        { text: "La Lune s'enflammerait pour remplacer le rôle énergétique du Soleil auprès de la Terre.", isCorrect: false },
+                        { text: "La Terre se rapprocherait simplement de Mars pour se réchauffer.", isCorrect: false }
+                    ]
+                },
+                {
+                    title: "L'invasion de poussière de la Ceinture d'Astéroïdes",
+                    question: "Et si... la ceinture d'astéroïdes entre Mars et Jupiter se désintégrait et se dirigeait vers les planètes ?",
+                    threat: "Un risque de bombardement important sur les planètes intérieures.",
+                    explanation: "Les planètes telluriques intérieures subiraient un très grand nombre de collisions dévastatrices. Heureusement, la planète géante Jupiter, grâce à sa force gravitationnelle immense due à sa masse gigantesque, agit comme un bouclier protecteur naturel en déviant ou aspirant la majorité des astéroïdes errants.",
+                    options: [
+                        { text: "Jupiter, notre géante gazeuse protectrice, absorberait ou dévierait la majorité des débris grâce à sa gravité colossale.", isCorrect: true },
+                        { text: "Les astéroïdes rebondiraient de manière inoffensive sur la surface solide et indestructible de l'atmosphère terrestre.", isCorrect: false },
+                        { text: "La Lune utiliserait ses anneaux pour repousser les poussières cosmiques loin de la Terre.", isCorrect: false },
+                        { text: "Les comètes glacées détruiraient tous les débris rocheux avant qu'ils ne touchent les planètes.", isCorrect: false }
+                    ]
+                }
+            ];
+
+            const selectedScenario = scenarios[Math.floor(Math.random() * scenarios.length)];
+
+            let html = `
+                <div class="bg-indigo-950/40 border border-indigo-500/20 p-5 rounded-xl space-y-4">
+                    <p class="text-sm text-slate-300">
+                        <strong class="text-white text-base">${selectedScenario.title}</strong>
+                    </p>
+                    <p class="font-child text-lg text-rose-300 font-bold">
+                        "${selectedScenario.question}"
+                    </p>
+                    <div class="p-3 bg-slate-950/80 rounded-lg border border-slate-850 text-xs text-slate-400">
+                        <strong>Menace scientifique :</strong> ${selectedScenario.threat}
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <label class="block text-sm font-semibold text-slate-300">Quelle serait la conséquence scientifique exacte selon toi ?</label>
+                    <div class="space-y-2.5">
+            `;
+
+            selectedScenario.options.forEach((opt, idx) => {
+                if (opt.isCorrect) act5CorrectIndex = idx;
+                html += `
+                    <label class="flex items-center gap-3 bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3.5 rounded-xl cursor-pointer transition select-none">
+                        <input type="radio" name="act5-opt" value="${idx}" class="w-4 h-4 text-rose-500 focus:ring-rose-500 bg-slate-900 border-slate-700">
+                        <span class="text-sm text-slate-200 font-semibold">${opt.text}</span>
+                    </label>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+
+            contentDiv.innerHTML = html;
+
+            act2Setup = {
+                ...act2Setup, // Conserver les éléments précédents au besoin
+                act5Explanation: selectedScenario.explanation
+            };
+
+            scores.act5.max = 10;
+        }
+
+        function checkActivity5() {
+            if (scores.act5.done) return;
+
+            const selected = document.querySelector('input[name="act5-opt"]:checked');
+            const feedbackDiv = document.getElementById('act5-feedback');
+            const checkBtn = document.getElementById('act5-check-btn');
+
+            if (!selected) {
+                feedbackDiv.innerHTML = `<span class="text-rose-400 font-semibold"><i class="fa-solid fa-triangle-exclamation"></i> Tu dois d'abord cocher une hypothèse scientifique !</span>`;
+                return;
+            }
+
+            const chosenIndex = parseInt(selected.value);
+            const isCorrect = (chosenIndex === act5CorrectIndex);
+
+            if (isCorrect) {
+                scores.act5.current = 10;
+                feedbackDiv.innerHTML = `
+                    <div class="text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 p-3 rounded-xl">
+                        <p class="font-bold"><i class="fa-solid fa-circle-check"></i> Raisonnement scientifique validé ! Excellente déduction.</p>
+                        <p class="text-xs text-emerald-300 mt-1">${act2Setup.act5Explanation}</p>
+                    </div>
+                `;
+            } else {
+                scores.act5.current = 0;
+                feedbackDiv.innerHTML = `
+                    <div class="text-rose-400 bg-rose-950/40 border border-rose-500/20 p-3 rounded-xl">
+                        <p class="font-bold"><i class="fa-solid fa-circle-xmark"></i> Ton hypothèse est inexacte.</p>
+                        <p class="text-xs text-rose-300 mt-1">${act2Setup.act5Explanation}</p>
+                    </div>
+                `;
+            }
+
+            scores.act5.done = true;
+            checkBtn.disabled = true;
+            checkBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            updateGlobalScore();
+        }
+
+    </script>
+</body>
+</html>

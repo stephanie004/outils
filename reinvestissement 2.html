@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission Système Solaire - CM1</title>
+    <!-- Tailwind CSS pour un design ultra-pro et moderne -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        space: {
+                            900: '#060814',
+                            800: '#0b112c',
+                            700: '#131c46',
+                            600: '#1d2a6a',
+                            light: '#e2e8f0',
+                            accent: '#38bdf8', /* Bleu cyan spatial */
+                            neonGreen: '#10b981', /* Vert réussite */
+                            neonOrange: '#f97316', /* Orange alerte/action */
+                            neonRed: '#ef4444' /* Rouge erreur */
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Segoe UI', 'Roboto', 'sans-serif'],
+                        mono: ['Courier New', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Styles de défilement et d'animations spatiaux */
+        body {
+            background-color: #060814;
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 40px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 30px),
+                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 40px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+            animation: starMovement 120s linear infinite;
+        }
+
+        @keyframes starMovement {
+            from { background-position: 0 0, 40px 60px, 130px 270px; }
+            to { background-position: 550px 1100px, 440px 1160px, 680px 1370px; }
+        }
+
+        /* Animation de pulsation douce pour le radar / éléments actifs */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 15px rgba(56, 189, 248, 0.4); }
+            50% { box-shadow: 0 0 25px rgba(56, 189, 248, 0.8); }
+        }
+        .glow-active {
+            animation: pulse-glow 2s infinite;
+        }
+
+        /* Orbites de la maquette */
+        .orbit-line {
+            border: 1px dashed rgba(56, 189, 248, 0.15);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        /* Personnalisation de la barre de défilement */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b112c;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1d2a6a;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #38bdf8;
+        }
+    </style>
+</head>
+<body class="text-space-light font-sans min-h-screen flex flex-col justify-between">
+
+    <!-- BANDEAU DE BORD SUPERIEUR (HUD) -->
+    <header class="border-b-2 border-space-600 bg-space-800 bg-opacity-90 backdrop-blur px-4 py-3 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
+            <!-- Logo et Titre -->
+            <div class="flex items-center gap-3">
+                <div class="bg-space-600 p-2 rounded-lg border border-space-accent">
+                    <!-- Icône Fusée SVG -->
+                    <svg class="w-6 h-6 text-space-accent animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-space-accent to-white uppercase">
+                        Centre d'Entraînement Spatial
+                    </h1>
+                    <p class="text-xs text-space-accent font-mono">STATION DE CONTRÔLE CM1 • AGENT DE L'ESPACE</p>
+                </div>
+            </div>
+
+            <!-- Progression, Score et Badges -->
+            <div class="flex flex-wrap items-center gap-4 bg-space-900 px-4 py-2 rounded-xl border border-space-600">
+                <!-- Score -->
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-gray-400 font-mono">DONNÉES COLLECTÉES :</span>
+                    <span id="global-score" class="text-lg font-bold text-space-neonOrange font-mono">0 pts</span>
+                </div>
+                <!-- Séparateur -->
+                <div class="hidden md:block h-6 w-px bg-space-600"></div>
+                <!-- Badge de Rang -->
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-gray-400 font-mono">RANG ACTUEL :</span>
+                    <span id="rank-badge" class="px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-widest bg-gray-700 text-gray-300">
+                        Aspirant
+                    </span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ZONE DE NOTIFICATION POPUP (Pas d'alertes navigateur) -->
+    <div id="custom-modal" class="fixed inset-0 bg-space-900 bg-opacity-80 backdrop-blur flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-space-800 border-2 border-space-accent rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <h3 id="modal-title" class="text-xl font-bold mb-3 text-space-accent">Alerte Système</h3>
+            <p id="modal-text" class="text-space-light text-sm mb-6 leading-relaxed">Message par défaut...</p>
+            <div class="flex justify-end">
+                <button onclick="closeModal()" class="px-5 py-2 bg-space-600 hover:bg-space-accent text-white font-bold rounded-lg transition-all text-sm border border-space-accent">
+                    REÇU, TERMINÉ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN INTERFACE -->
+    <main class="max-w-7xl w-full mx-auto p-4 flex-grow grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+        
+        <!-- TABLEAU DE BORD GAUCHE : MENU DES MISSIONS & STATUT -->
+        <section class="lg:col-span-1 bg-space-800 border-2 border-space-600 rounded-2xl p-4 flex flex-col gap-4">
+            <h2 class="text-sm font-bold text-space-accent font-mono uppercase tracking-wider border-b border-space-600 pb-2 flex items-center gap-2">
+                <span>🛰️ DIRECTIVES DE MISSION</span>
+            </h2>
+            
+            <p class="text-xs text-gray-400 leading-relaxed">
+                Bonjour Recrue ! Choisis l'un des 4 modules ci-dessous pour tester tes connaissances et préparer le vol vers l'inconnu.
+            </p>
+
+            <!-- Liste des Boutons de Missions -->
+            <div class="flex flex-col gap-2.5">
+                <!-- Mission 1 Button -->
+                <button onclick="switchMission(1)" id="btn-m1" class="mission-btn w-full text-left p-3 rounded-xl border border-space-600 bg-space-900 hover:bg-space-700 hover:border-space-accent transition-all duration-200">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[10px] text-space-accent font-mono block">MISSION 01</span>
+                            <span class="font-bold text-sm block">La Sonde Idéale</span>
+                        </div>
+                        <span id="badge-status-1" class="text-xs">⚪</span>
+                    </div>
+                </button>
+
+                <!-- Mission 2 Button -->
+                <button onclick="switchMission(2)" id="btn-m2" class="mission-btn w-full text-left p-3 rounded-xl border border-space-600 bg-space-900 hover:bg-space-700 hover:border-space-accent transition-all duration-200">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[10px] text-space-accent font-mono block">MISSION 02</span>
+                            <span class="font-bold text-sm block">Équiper l'Explorateur</span>
+                        </div>
+                        <span id="badge-status-2" class="text-xs">⚪</span>
+                    </div>
+                </button>
+
+                <!-- Mission 3 Button -->
+                <button onclick="switchMission(3)" id="btn-m3" class="mission-btn w-full text-left p-3 rounded-xl border border-space-600 bg-space-900 hover:bg-space-700 hover:border-space-accent transition-all duration-200">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[10px] text-space-accent font-mono block">MISSION 03</span>
+                            <span class="font-bold text-sm block">S.O.S. Erreurs de Transmission</span>
+                        </div>
+                        <span id="badge-status-3" class="text-xs">⚪</span>
+                    </div>
+                </button>
+
+                <!-- Mission 4 Button -->
+                <button onclick="switchMission(4)" id="btn-m4" class="mission-btn w-full text-left p-3 rounded-xl border border-space-600 bg-space-900 hover:bg-space-700 hover:border-space-accent transition-all duration-200">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[10px] text-space-accent font-mono block">MISSION 04</span>
+                            <span class="font-bold text-sm block">Maquette Tactique</span>
+                        </div>
+                        <span id="badge-status-4" class="text-xs">⚪</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Zone d'affichage du Rang Spécial -->
+            <div class="bg-space-900 p-3 rounded-xl border border-space-700 mt-2">
+                <span class="text-xs text-space-accent font-mono uppercase block mb-1">📋 Tableau des grades CM1</span>
+                <ul class="text-[11px] space-y-1.5 text-gray-400">
+                    <li class="flex justify-between"><span>🧑‍🚀 Aspirant :</span> <span>Débutant</span></li>
+                    <li class="flex justify-between"><span>⭐ Explorateur :</span> <span>Dès 10 pts</span></li>
+                    <li class="flex justify-between"><span>🌌 Astronaute :</span> <span>Dès 30 pts</span></li>
+                    <li class="flex justify-between"><span>👑 Commandant :</span> <span>Toutes missions (50+ pts)</span></li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ZONE CENTRALE : MODULES DE MISSION ACTIFS -->
+        <section class="lg:col-span-3 bg-space-800 border-2 border-space-accent rounded-2xl p-6 glow-active min-h-[550px] flex flex-col justify-between">
+            
+            <!-- HEADER DE MISSION -->
+            <div class="border-b border-space-600 pb-4 mb-6">
+                <div class="flex justify-between items-center flex-wrap gap-2">
+                    <span id="current-mission-id" class="px-3 py-1 bg-space-600 border border-space-accent text-xs font-mono text-space-accent rounded-full font-bold uppercase tracking-wider">
+                        MISSION ACTIVES...
+                    </span>
+                    <div class="flex gap-2">
+                        <button onclick="showHint()" class="px-3 py-1 bg-yellow-600 hover:bg-yellow-500 text-white rounded text-xs font-bold transition-all flex items-center gap-1">
+                            <span>💡 Besoin d'un indice ?</span>
+                        </button>
+                        <button onclick="resetCurrentMission()" class="px-3 py-1 bg-space-700 hover:bg-space-600 border border-gray-500 rounded text-xs transition-all text-gray-300">
+                            🔄 Recommencer ce module
+                        </button>
+                    </div>
+                </div>
+                <h2 id="current-mission-title" class="text-2xl font-black mt-2 text-white">
+                    Chargement du Centre de Contrôle...
+                </h2>
+                <p id="current-mission-desc" class="text-sm text-gray-300 mt-1">
+                    ...
+                </p>
+            </div>
+
+            <!-- CONTENU DE LA MISSION ACTUELLE (Changement dynamique par JS) -->
+            <div id="mission-workspace" class="flex-grow flex flex-col justify-center my-4">
+                <!-- Le code des missions est injecté dynamiquement ici -->
+            </div>
+
+            <!-- FEEDBACK ET VALIDATION DES ACTIONS -->
+            <div class="border-t border-space-600 pt-4 mt-6">
+                <!-- Zone de message d'aide adaptatif / indices progressifs -->
+                <div id="hint-display" class="hidden mb-4 p-3 bg-yellow-950 bg-opacity-70 border border-yellow-600 rounded-xl text-yellow-300 text-xs leading-relaxed">
+                    <!-- Rempli par JS -->
+                </div>
+
+                <!-- Zone de feedback de réponse -->
+                <div id="feedback-display" class="hidden mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono">
+                    <!-- Rempli par JS -->
+                </div>
+
+                <!-- Pied de validation -->
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <div class="text-xs text-gray-400">
+                        Remplis tous les critères demandés ci-dessus pour envoyer les données au simulateur.
+                    </div>
+                    <button id="validate-btn" onclick="validateCurrentMission()" class="px-8 py-3 bg-space-neonOrange hover:bg-orange-500 text-space-900 font-extrabold rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg border-2 border-white text-base">
+                        📡 TRANSMETTRE LES DONNÉES
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ZONE DE COMPLÉTION FINALE (MODAL DE RÉUSSITE GLOBALE) -->
+    <div id="victory-screen" class="fixed inset-0 bg-space-900 bg-opacity-95 backdrop-blur-md flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-space-800 border-4 border-space-neonGreen rounded-3xl max-w-2xl w-full p-8 shadow-2xl text-center relative overflow-hidden">
+            <!-- Rayon de victoire -->
+            <div class="absolute -top-32 -left-32 w-64 h-64 bg-space-neonGreen opacity-10 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-32 -right-32 w-64 h-64 bg-space-accent opacity-10 rounded-full blur-3xl"></div>
+
+            <div class="w-24 h-24 bg-space-neonGreen bg-opacity-20 border-2 border-space-neonGreen rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
+                <span class="text-5xl">🏆</span>
+            </div>
+
+            <h2 class="text-3xl font-black text-white uppercase tracking-wider mb-2">Félicitations Commandant !</h2>
+            <p class="text-space-accent font-mono text-sm mb-6">L'ACADÉMIE SPATIALE DU CM1 RECONNAÎT VOTRE SUCCÈS INTERSTELLAIRE</p>
+
+            <div class="bg-space-900 p-5 rounded-2xl border border-space-600 mb-6 text-left">
+                <p class="text-sm text-gray-300 mb-4 leading-relaxed">
+                    Grâce à vos connaissances pointues du Système solaire, à vos justifications scientifiques précises et à votre capacité à préparer des expéditions extrêmes, l'Humanité est prête à explorer ces mondes mystérieux.
+                </p>
+                <div class="grid grid-cols-2 gap-4 text-center">
+                    <div class="bg-space-800 p-3 rounded-lg">
+                        <span class="block text-xs text-gray-400 font-mono">SCORE FINAL</span>
+                        <span id="victory-score" class="text-2xl font-black text-space-neonOrange">0 / 60 pts</span>
+                    </div>
+                    <div class="bg-space-800 p-3 rounded-lg">
+                        <span class="block text-xs text-gray-400 font-mono">BADGE DÉCROCHÉ</span>
+                        <span class="block text-sm font-bold text-space-neonGreen uppercase">👑 COMMANDANT</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="restartFullGame()" class="px-6 py-3 bg-space-neonGreen hover:bg-emerald-500 text-space-900 font-bold rounded-xl transition-all">
+                    🚀 RECOMMENCER L'ENTRAÎNEMENT
+                </button>
+                <button onclick="closeVictory()" class="px-6 py-3 bg-space-700 hover:bg-space-600 text-gray-300 rounded-xl transition-all">
+                    RETOURNER SUR LE CONTRÔLEUR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PIED DE PAGE TECHNIQUE ET PEDAGOGIQUE -->
+    <footer class="border-t border-space-600 bg-space-900 py-3 px-4 text-center text-xs text-gray-500">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <p>Mission Scientifique Système Solaire • Conforme au programme de Sciences CM1 (Cycle 3)</p>
+            <p class="font-mono text-[10px] text-space-accent">FICHIER SOURCE UNIQUE • FONCTIONNE INTEGRALEMENT HORS LIGNE</p>
+        </div>
+    </footer>
+
+
+    <!-- ========================================== -->
+    <!-- CODE DE LOGIQUE ET DE CONTRÔLE SCIENTIFIQUE -->
+    <!-- ========================================== -->
+    <script>
+        // --- BASE DE DONNÉES DU JEU ---
+        const gameData = {
+            scores: {
+                mission1: 0,
+                mission2: 0,
+                mission3: 0,
+                mission4: 0
+            },
+            status: {
+                mission1: 'unstarted', // unstarted, failed, completed
+                mission2: 'unstarted',
+                mission3: 'unstarted',
+                mission4: 'unstarted'
+            },
+            currentMission: 1,
+            hintsUsed: {
+                mission1: 0,
+                mission2: 0,
+                mission3: 0,
+                mission4: 0
+            }
+        };
+
+        // Données scientifiques des planètes pour la Mission 1 et 4
+        const planetsScientificData = {
+            mercure: {
+                name: "Mercure",
+                type: "tellurique",
+                temp: "De -180°C à +430°C",
+                tempAvg: 167,
+                distance: "58 millions km",
+                distanceUnit: 0.39,
+                atmosphere: "Pratiquement aucune",
+                details: "Planète la plus proche du Soleil, brûlante le jour et glaciale la nuit.",
+                color: "#9ca3af"
+            },
+            venus: {
+                name: "Vénus",
+                type: "tellurique",
+                temp: "+460°C constants",
+                tempAvg: 462,
+                distance: "108 millions km",
+                distanceUnit: 0.72,
+                atmosphere: "Très épaisse et toxique (dioxyde de carbone)",
+                details: "Un enfer étouffant à cause d'un immense effet de serre naturel. La plus chaude du Système solaire !",
+                color: "#f59e0b"
+            },
+            terre: {
+                name: "Terre",
+                type: "tellurique",
+                temp: "+15°C en moyenne",
+                tempAvg: 15,
+                distance: "150 millions km (1 UA)",
+                distanceUnit: 1.0,
+                atmosphere: "Idéale (Azote, Oxygène, Eau liquide)",
+                details: "Notre foyer. La seule planète connue abritant de la vie complexe.",
+                color: "#3b82f6"
+            },
+            mars: {
+                name: "Mars",
+                type: "tellurique",
+                temp: "-60°C en moyenne",
+                tempAvg: -60,
+                distance: "228 millions km",
+                distanceUnit: 1.52,
+                atmosphere: "Très mince (principalement CO₂)",
+                details: "Surnommée la planète Rouge en raison de la rouille sur son sol gelé.",
+                color: "#ef4444"
+            },
+            jupiter: {
+                name: "Jupiter",
+                type: "gazeuse",
+                temp: "-110°C en moyenne",
+                tempAvg: -110,
+                distance: "778 millions km",
+                distanceUnit: 5.2,
+                atmosphere: "Gazeuse géante (Hydrogène, Hélium)",
+                details: "La plus grande planète du Système solaire, connue pour sa Grande Tache Rouge (tempête géante).",
+                color: "#f97316"
+            },
+            saturne: {
+                name: "Saturne",
+                type: "gazeuse",
+                temp: "-140°C en moyenne",
+                tempAvg: -140,
+                distance: "1,4 milliard km",
+                distanceUnit: 9.58,
+                atmosphere: "Gazeuse géante avec anneaux géants",
+                details: "Célèbre pour ses splendides anneaux de glace et de roche orbitant autour d'elle.",
+                color: "#eab308"
+            },
+            uranus: {
+                name: "Uranus",
+                type: "gazeuse",
+                temp: "-195°C en moyenne",
+                tempAvg: -195,
+                distance: "2,9 milliards km",
+                distanceUnit: 19.2,
+                atmosphere: "Gazeuse glacée (Méthane dominant)",
+                details: "Planète géante de glace qui tourne presque complètement couchée sur son axe de rotation.",
+                color: "#a5f3fc"
+            },
+            neptune: {
+                name: "Neptune",
+                type: "gazeuse",
+                temp: "-200°C en moyenne",
+                tempAvg: -200,
+                distance: "4,5 milliards km",
+                distanceUnit: 30.05,
+                atmosphere: "Gazeuse glacée avec vents violents",
+                details: "La plus éloignée du Soleil. De couleur bleu azur en raison du méthane de son atmosphère.",
+                color: "#2563eb"
+            }
+        };
+
+        // --- ENTRAÎNEMENT INITIAL DE L'INTERFACE SUR WINDOW.LOAD ---
+        window.onload = function() {
+            switchMission(1);
+            updateGlobalHUD();
+        };
+
+        // --- GESTION DES MODALS DE RECHANGE POUR NAVIGATEURS ---
+        function showModal(title, text) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-text').innerText = text;
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        // --- MAQUETTE ET COMMANDE DE TRANSITION DE MISSION ---
+        function switchMission(missionId) {
+            gameData.currentMission = missionId;
+            
+            // Cacher les indices précédents
+            document.getElementById('hint-display').classList.add('hidden');
+            document.getElementById('feedback-display').classList.add('hidden');
+
+            // Reset des boutons de menu
+            document.querySelectorAll('.mission-btn').forEach(btn => {
+                btn.classList.remove('border-space-accent', 'bg-space-700');
+                btn.classList.add('border-space-600', 'bg-space-900');
+            });
+
+            // Activer le bouton de la mission en cours
+            const activeBtn = document.getElementById(`btn-m${missionId}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-space-600', 'bg-space-900');
+                activeBtn.classList.add('border-space-accent', 'bg-space-700');
+            }
+
+            // Mettre à jour les entêtes de mission
+            const headerTag = document.getElementById('current-mission-id');
+            const titleTag = document.getElementById('current-mission-title');
+            const descTag = document.getElementById('current-mission-desc');
+            
+            if (missionId === 1) {
+                headerTag.innerText = "🚨 MISSION 01 : CHOISIR LA BONNE CIBLE";
+                titleTag.innerText = "Où envoyer notre sonde spatiale ?";
+                descTag.innerText = "Analyse les situations-problèmes des scientifiques de la base et choisis l'astre cible le plus adapté.";
+                loadMission1();
+            } else if (missionId === 2) {
+                headerTag.innerText = "🛰️ MISSION 02 : PRÉPARER L'ÉQUIPAGE";
+                titleTag.innerText = "Chargement du Module de Survie";
+                descTag.innerText = "Sélectionne le matériel d'exploration idéal pour survivre à l'environnement hostile de la planète Mars ! Justifie chaque choix.";
+                loadMission2();
+            } else if (missionId === 3) {
+                headerTag.innerText = "🔍 MISSION 03 : ANALYSER ET CORRIGER";
+                titleTag.innerText = "Le rapport de transmission corrompu";
+                descTag.innerText = "Une intelligence artificielle ennemie a glissé 3 erreurs scientifiques graves dans le rapport de vol. Repère-les et apporte la correction.";
+                loadMission3();
+            } else if (missionId === 4) {
+                headerTag.innerText = "🪐 MISSION 04 : RÉALIGNEMENT TACTIQUE";
+                titleTag.innerText = "Manipuler la maquette numérique";
+                descTag.innerText = "Remets de l'ordre dans le Système solaire : range les planètes de la plus proche à la plus lointaine du Soleil et associe-leur leurs cartes d'identité.";
+                loadMission4();
+            }
+
+            updateGlobalHUD();
+        }
+
+        // --- MISE À JOUR DU SCORE GLOBALE ET DES RANGS ---
+        function updateGlobalHUD() {
+            // Calculer score total
+            const totalScore = gameData.scores.mission1 + gameData.scores.mission2 + gameData.scores.mission3 + gameData.scores.mission4;
+            document.getElementById('global-score').innerText = `${totalScore} pts`;
+
+            // Déterminer le grade
+            const rankBadge = document.getElementById('rank-badge');
+            if (totalScore >= 50) {
+                rankBadge.innerText = "👑 Commandant";
+                rankBadge.className = "px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-widest bg-emerald-900 text-space-neonGreen border border-space-neonGreen";
+                
+                // Si toutes les missions sont résolues avec d'excellents scores, déclencher écran victoire global !
+                if (gameData.status.mission1 === 'completed' && 
+                    gameData.status.mission2 === 'completed' && 
+                    gameData.status.mission3 === 'completed' && 
+                    gameData.status.mission4 === 'completed') {
+                    showVictoryScreen(totalScore);
+                }
+            } else if (totalScore >= 30) {
+                rankBadge.innerText = "🌌 Astronaute";
+                rankBadge.className = "px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-widest bg-blue-900 text-sky-300 border border-sky-400";
+            } else if (totalScore >= 10) {
+                rankBadge.innerText = "⭐ Explorateur";
+                rankBadge.className = "px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-widest bg-yellow-900 text-yellow-300 border border-yellow-500";
+            } else {
+                rankBadge.innerText = "🧑‍🚀 Aspirant";
+                rankBadge.className = "px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-widest bg-gray-700 text-gray-300";
+            }
+
+            // Statut des badges à gauche
+            for (let i = 1; i <= 4; i++) {
+                const statusBadge = document.getElementById(`badge-status-${i}`);
+                if (gameData.status[`mission${i}`] === 'completed') {
+                    statusBadge.innerText = "✅";
+                } else if (gameData.status[`mission${i}`] === 'failed') {
+                    statusBadge.innerText = "❌";
+                } else {
+                    statusBadge.innerText = "⏳";
+                }
+            }
+        }
+
+
+        // ==========================================
+        // INDICES PROGRESSIFS (ADAPTÉS CM1)
+        // ==========================================
+        const hintsDatabase = {
+            mission1: [
+                "Indice 1 : Rappelle-toi la différence entre planète tellurique (rocheuse, sur laquelle on peut se poser) et planète gazeuse (sans surface solide).",
+                "Indice 2 : Vénus est extrêmement chaude à cause d'un effet de serre qui emprisonne la chaleur. Les sondes y fondent rapidement ! Pour un atterrissage en douceur, cherche une planète froide mais rocheuse."
+            ],
+            mission2: [
+                "Indice 1 : Sur Mars, il n'y a pas d'eau liquide à l'état naturel accessible et l'air est irrespirable pour les humains. Pense à ce qu'un astronaute doit emporter.",
+                "Indice 2 : La température sur Mars descend très bas (environ -60°C). Une simple casquette ou un maillot de bain ne serviront pas à grand-chose. Vise des vêtements de protection thermique extrêmes !"
+            ],
+            mission3: [
+                "Indice 1 : Erreur 1 : Jupiter est-elle vraiment rocheuse comme la Terre ou Mars ? Erreur 2 : Est-ce que la Terre met 24 heures à tourner autour du Soleil ou sur elle-même ?",
+                "Indice 2 : Erreur 3 : C'est la distance par rapport au Soleil qui règle généralement la température de base. Les planètes glacées se trouvent logiquement très loin du Soleil !"
+            ],
+            mission4: [
+                "Indice 1 : L'ordre des planètes en partant du Soleil est : Mercure, Vénus, Terre, Mars, Jupiter, Saturne, Uranus, Neptune.",
+                "Indice 2 : Plus une planète est proche du Soleil, plus son année (le temps de révolution) est courte. Plus elle est loin, plus elle met du temps !"
+            ]
+        };
+
+        function showHint() {
+            const currentM = `mission${gameData.currentMission}`;
+            const hintIdx = gameData.hintsUsed[currentM];
+            const listHints = hintsDatabase[currentM];
+
+            const hintBox = document.getElementById('hint-display');
+            
+            if (hintIdx < listHints.length) {
+                hintBox.innerText = listHints[hintIdx];
+                hintBox.classList.remove('hidden');
+                gameData.hintsUsed[currentM] += 1;
+            } else {
+                hintBox.innerText = "Tu as déjà obtenu tous les indices disponibles pour ce module. Fais marcher tes méninges d'astronaute !";
+                hintBox.classList.remove('hidden');
+            }
+        }
+
+
+        // ==========================================
+        // SYSTEME DE RE-INITIALISATION DE LA MISSION EN COURS
+        // ==========================================
+        function resetCurrentMission() {
+            const currentM = gameData.currentMission;
+            gameData.scores[`mission${currentM}`] = 0;
+            gameData.status[`mission${currentM}`] = 'unstarted';
+            gameData.hintsUsed[`mission${currentM}`] = 0;
+
+            document.getElementById('hint-display').classList.add('hidden');
+            document.getElementById('feedback-display').classList.add('hidden');
+
+            if (currentM === 1) loadMission1();
+            if (currentM === 2) loadMission2();
+            if (currentM === 3) loadMission3();
+            if (currentM === 4) loadMission4();
+
+            updateGlobalHUD();
+            showModal("Réinitialisation", "Le module a été remis à zéro avec succès. À toi de jouer !");
+        }
+
+
+        // ==========================================
+        // MODULE DE LA MISSION 1 : LA CIBLE IDEALE
+        // ==========================================
+        function loadMission1() {
+            const container = document.getElementById('mission-workspace');
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div class="bg-space-900 p-4 rounded-xl border border-space-600">
+                        <span class="text-xs text-space-accent font-mono block uppercase">Situation-problème scientifique :</span>
+                        <p class="text-sm text-white mt-1 font-semibold">
+                            "Le Laboratoire Mondial de l'Espace souhaite poser une sonde robotisée sur une planète solide (tellurique) pour y chercher des traces de glace d'eau. La sonde ne supporte pas les températures supérieures à +100°C car ses instruments électroniques fondraient instantanément."
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Option A : Venus -->
+                        <label class="relative block bg-space-900 border-2 border-space-600 rounded-xl p-4 cursor-pointer hover:border-space-accent transition-all">
+                            <input type="radio" name="m1-planet" value="venus" class="absolute top-4 right-4 accent-space-accent">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full flex items-center justify-center bg-amber-500 font-bold text-white text-lg">♀</div>
+                                <div>
+                                    <span class="font-bold text-white block">Astre Vénus</span>
+                                    <span class="text-xs text-amber-500 font-bold">Tellurique (+460°C)</span>
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-2">Plus proche du Soleil que la Terre, atmosphère de CO2 piégeant intensément la chaleur.</p>
+                        </label>
+
+                        <!-- Option B : Jupiter -->
+                        <label class="relative block bg-space-900 border-2 border-space-600 rounded-xl p-4 cursor-pointer hover:border-space-accent transition-all">
+                            <input type="radio" name="m1-planet" value="jupiter" class="absolute top-4 right-4 accent-space-accent">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full flex items-center justify-center bg-orange-600 font-bold text-white text-lg">♃</div>
+                                <div>
+                                    <span class="font-bold text-white block">Astre Jupiter</span>
+                                    <span class="text-xs text-orange-400 font-bold">Gazeuse (-110°C)</span>
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-2">Très éloignée du Soleil, gigantesque boule de gaz sans aucun sol solide disponible pour se poser.</p>
+                        </label>
+
+                        <!-- Option C : Mars -->
+                        <label class="relative block bg-space-900 border-2 border-space-600 rounded-xl p-4 cursor-pointer hover:border-space-accent transition-all">
+                            <input type="radio" name="m1-planet" value="mars" class="absolute top-4 right-4 accent-space-accent">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full flex items-center justify-center bg-red-600 font-bold text-white text-lg">♂</div>
+                                <div>
+                                    <span class="font-bold text-white block">Astre Mars</span>
+                                    <span class="text-xs text-red-400 font-bold">Tellurique (-60°C)</span>
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-2">Plus éloignée du Soleil que la Terre, sol glacé contenant d'anciennes traces d'écoulement d'eau.</p>
+                        </label>
+                    </div>
+
+                    <!-- Justification Pédagogique (Essentiel CM1 pour susciter la réflexion écrite) -->
+                    <div class="mt-4">
+                        <label class="block text-xs text-space-accent font-mono uppercase mb-1">
+                            Justifie ton choix (écris au moins une phrase d'explication scientifique) :
+                        </label>
+                        <textarea id="m1-justification" placeholder="Ex: J'ai choisi cette planète car elle est rocheuse donc... de plus sa température est..." class="w-full h-24 bg-space-900 border border-space-600 rounded-xl p-3 text-sm text-white focus:border-space-accent focus:ring-1 focus:ring-space-accent outline-none transition-all"></textarea>
+                    </div>
+                </div>
+            `;
+        }
+
+        function validateMission1() {
+            const selectedRadio = document.querySelector('input[name="m1-planet"]:checked');
+            const justificationText = document.getElementById('m1-justification').value.trim();
+
+            const feedback = document.getElementById('feedback-display');
+            feedback.classList.remove('hidden');
+
+            if (!selectedRadio) {
+                feedback.className = "mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono bg-red-950 border border-red-500 text-red-300";
+                feedback.innerHTML = "❌ Échec de transmission : Tu dois d'abord sélectionner une planète cible pour la sonde !";
+                return;
+            }
+
+            if (justificationText.length < 20) {
+                feedback.className = "mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono bg-amber-950 border border-amber-500 text-amber-300";
+                feedback.innerHTML = "⚠️ Transmission incomplète : Ta justification est trop courte. Explique en français pourquoi ton choix respecte toutes les consignes du problème (matière solide de la planète, température supportée par le robot). Un bon astronaute argumente !";
+                return;
+            }
+
+            const planetChoice = selectedRadio.value;
+            let earnedPoints = 0;
+            let status = 'failed';
+
+            if (planetChoice === 'mars') {
+                earnedPoints = 15;
+                status = 'completed';
+                feedback.className = "mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono bg-emerald-950 border border-emerald-500 text-emerald-300";
+                feedback.innerHTML = `
+                    <strong>🎉 EXCELLENT CHOIX RECRUE ! (Score : +15 pts)</strong><br>
+                    Mars est en effet une planète <strong>tellurique</strong> (solide sur lequel le robot peut atterrir) et sa température moyenne de <strong>-60°C</strong> est bien inférieure à la limite de destruction de +100°C imposée par les scientifiques.<br><br>
+                    <u>Pourquoi les autres étaient exclues ?</u><br>
+                    - Vénus est tellurique mais sa température de +460°C aurait immédiatement fait griller l'ordinateur de bord.<br>
+                    - Jupiter possède une température adéquate (-110°C) mais c'est une planète gazeuse : le robot serait tombé sans jamais rencontrer de sol ferme !
+                `;
+            } else if (planetChoice === 'venus') {
+                feedback.className = "mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono bg-red-950 border border-red-500 text-red-300";
+                feedback.innerHTML = `
+                    <strong>❌ ÉCHEC SCIENTIFIQUE (Score : 0 pt)</strong><br>
+                    Bien que Vénus soit rocheuse, sa température à la surface avoisine les <strong>+460°C</strong> en permanence (plus chaud qu'un four à pizza !). Votre sonde aurait fondu en quelques secondes à peine.<br>
+                    <em>Conseil : Relisez bien l'énoncé sur la limite de température supportée par le robot, puis changez de cible.</em>
+                `;
+            } else if (planetChoice === 'jupiter') {
+                feedback.className = "mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono bg-red-950 border border-red-500 text-red-300";
+                feedback.innerHTML = `
+                    <strong>❌ ÉCHEC SCIENTIFIQUE (Score : 0 pt)</strong><br>
+                    Jupiter a une température fraîche (-110°C), mais c'est une <strong>géante gazeuse</strong> ! Elle ne possède aucune surface solide. Votre sonde s'enfoncerait indéfiniment dans ses nuages d'hydrogène sans pouvoir se poser.<br>
+                    <em>Conseil : Trouvez une planète rocheuse parmi les choix restants.</em>
+                `;
+            }
+
+            gameData.scores.mission1 = earnedPoints;
+            gameData.status.mission1 = status;
+            updateGlobalHUD();
+        }
+
+
+        // ==========================================
+        // MODULE DE LA MISSION 2 : PRÉPARER L'EXPÉDITION (MARS)
+        // ==========================================
+        const survivalEquipmentList = [
+            { id: 'scaphandre', name: 'Scaphandre Spatial d\'Oxygène', essential: true, category: 'survie', desc: 'Permet de respirer car l\'atmosphère martienne n\'a pas d\'oxygène (seulement du dioxyde de carbone).' },
+            { id: 'combinaison', name: 'Combinaison Chauffante Extrême', essential: true, category: 'survie', desc: 'Protège contre les froids intenses de Mars qui descendent à -60°C.' },
+            { id: 'eau', name: 'Recycleur d\'Eau', essential: true, category: 'survie', desc: 'L\'eau liquide libre n\'existe pas à la surface de Mars, il faut recycler chaque goutte.' },
+            { id: 'creme', name: 'Tube de Crème Solaire d\'Été', essential: false, category: 'inutile', desc: 'Inutile face aux tempêtes de sable et au froid glacial constant.' },
+            { id: 'detecteur', name: 'Détecteur de Tempêtes de Poussière', essential: true, category: 'securite', desc: 'Mars connaît des tempêtes de sable colossales qui masquent le Soleil pendant des semaines.' },
+            { id: 'telescope', name: 'Téléscope d\'Observation', essential: false, category: 'inutile', desc: 'Le télescope sert à observer depuis la Terre, pas à survivre sur le sol martien.' },
+            { id: 'maillot', name: 'Maillot de Bain Moderne', essential: false, category: 'inutile', desc: 'Totalement ridicule par -60°C et en absence totale d\'océan liquide.' },
+            { id: 'radio', name: 'Antenne Radio Parabolique', stroke: true, essential: true, category: 'communication', desc: 'Essentielle pour envoyer ses observations scientifiques à la Terre, située à des millions de kilomètres.' }
+        ];
+
+        function loadMission2() {
+            const container = document.getElementById('mission-workspace');
+            
+            let gridHTML = '';
+            survivalEquipmentList.forEach(item => {
+                gridHTML += `
+                    <div id="eq-${item.id}" onclick="toggleEquipment('${item.id}')" class="equipment-card cursor-pointer bg-space-900 border-2 border-space-600 rounded-xl p-3 flex flex-col justify-between hover:border-space-accent transition-all">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-white">${item.name}</span>
+                            <span id="checkbox-${item.id}" class="w-5 h-5 rounded-full border border-gray-400 flex items-center justify-center text-xs text-transparent">✓</span>
+                        </div>
+                        <p class="text-[11px] text-gray-400 leading-snug">${item.desc}</p>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div class="bg-space-900 p-3 rounded-xl border border-space-600">
+                        <span class="text-xs text-space-accent font-mono block">MISSION : MARS EXPÉDITION</span>
+                        <p class="text-xs text-gray-300 mt-1">
+                            Sélectionne les <strong>5 équipements indispensables</strong> pour survivre à la température glaciale (-60°C), à l'atmosphère sans oxygène et aux tempêtes de Mars, tout en pouvant communiquer avec la Terre.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        ${gridHTML}
+                    </div>
+
+                    <div class="text-right text-xs text-space-accent font-mono" id="eq-counter">
+                        Équipements sélectionnés : 0 / 5
+                    </div>
+                </div>
+            `;
+
+            // Stocker temporairement la liste des IDs sélectionnés dans une variable globale temporaire liée à l'interface
+            window.selectedEquipments = [];
+        }
+
+        function toggleEquipment(id) {
+            const idx = window.selectedEquipments.indexOf(id);
+            const card = document.getElementById(`eq-${id}`);
+            const checkbox = document.getElementById(`checkbox-${id}`);
+
+            if (idx > -1) {
+                // Déjà sélectionné, on l'enlève
+                window.selectedEquipments.splice(idx, 1);
+                card.classList.remove('border-space-accent', 'bg-space-700');
+                card.classList.add('border-space-600', 'bg-space-900');
+                checkbox.className = "w-5 h-5 rounded-full border border-gray-400 flex items-center justify-center text-xs text-transparent";
+                checkbox.style.backgroundColor = "transparent";
+            } else {
+                // On l'ajoute si on n'a pas dépassé 5 sélections
+                if (window.selectedEquipments.length >= 5) {
+                    showModal("Capacité Maximale", "Ton module d'exploration ne possède que 5 emplacements libres de chargement ! Désélectionne un objet pour en choisir un autre.");
+                    return;
+                }
+                window.selectedEquipments.push(id);
+                card.classList.remove('border-space-600', 'bg-space-900');
+                card.classList.add('border-space-accent', 'bg-space-700');
+                checkbox.className = "w-5 h-5 rounded-full border border-white flex items-center justify-center text-xs text-space-900 font-bold";
+                checkbox.style.backgroundColor = "#38bdf8";
+            }
+
+            document.getElementById('eq-counter').innerText = `Équipements sélectionnés : ${window.selectedEquipments.length} / 5`;
+        }
+
+        function validateMission2() {
+            const feedback = document.getElementById('feedback-display');
+            feedback.classList.remove('hidden');
+
+            if (!window.selectedEquipments || window.selectedEquipments.length < 5) {
+                feedback.className = "mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono bg-red-950 border border-red-500 text-red-300";
+                feedback.innerHTML = "❌ Erreur de chargement : Tu dois sélectionner exactement 5 équipements nécessaires pour valider l'expédition !";
+                return;
+            }
+
+            // Vérification des choix
+            let vitalItemsSelected = 0;
+            let errorsMade = 0;
+            let listErrors = [];
+
+            window.selectedEquipments.forEach(id => {
+                const eq = survivalEquipmentList.find(item => item.id === id);
+                if (eq.essential) {
+                    vitalItemsSelected++;
+                } else {
+                    errorsMade++;
+                    listErrors.push(eq.name);
+                }
+            });
+
+            let earnedPoints = 0;
+            let status = 'failed';
+
+            if (vitalItemsSelected === 5) {
+                earnedPoints = 15;
+                status = 'completed';
+                feedback.className = "mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono bg-emerald-950 border border-emerald-500 text-emerald-300";
+                feedback.innerHTML = `
+                    <strong>🎉 CHARGEMENT OPTIMAL RÉUSSI ! (Score : +15 pts)</strong><br>
+                    Tu as sélectionné les 5 éléments indispensables à la survie de tes astronautes sur Mars :<br>
+                    - Le <strong>scaphandre</strong> (l'air de Mars est composé de CO2 irrespirable).<br>
+                    - La <strong>combinaison chauffante</strong> (protège de la moyenne glaciale de -60°C).<br>
+                    - Le <strong>recycleur d'eau</strong> (ressource vitale rare sur Mars).<br>
+                    - L'<strong>antenne radio</strong> (indispensable pour envoyer les données aux scientifiques sur Terre).<br>
+                    - Le <strong>détecteur de tempêtes</strong> (indispensable face aux célèbres ouragans de sable martiens).
+                `;
+            } else {
+                feedback.className = "mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono bg-red-950 border border-red-500 text-red-300";
+                feedback.innerHTML = `
+                    <strong>❌ EXPÉDITION EN DANGER (Score : 0 pt)</strong><br>
+                    Aïe ! Tu as embarqué des équipements qui vont surcharger la fusée sans protéger tes astronautes. <br>
+                    Tu as sélectionné l'inutile : <strong>${listErrors.join(', ')}</strong>.<br>
+                    Rappelle-toi les conditions extrêmes de Mars : pas d'océan pour se baigner, un froid glacial constant (-60°C) et pas d'air respirable ! Modifie ton paquetage.
+                `;
+            }
+
+            gameData.scores.mission2 = earnedPoints;
+            gameData.status.mission2 = status;
+            updateGlobalHUD();
+        }
+
+
+        // ==========================================
+        // MODULE DE LA MISSION 3 : CORRIGER LES ERREURS SCIENTIFIQUES
+        // ==========================================
+        // Liste des affirmations contenant des erreurs que l'élève doit analyser
+        const transmissionReports = [
+            {
+                id: 'err1',
+                fictionalText: "Jupiter est une gigantesque planète rocheuse, couverte de canyons de pierre brune, où les astronautes pourront garer leurs véhicules d'exploration terrestre.",
+                choices: [
+                    { value: 'false_type', label: "C'est faux car Jupiter est une planète gazeuse (sans aucune roche solide pour se poser).", correct: true },
+                    { value: 'false_temp', label: "C'est faux car Jupiter est trop chaude (+800°C) pour les véhicules.", correct: false },
+                    { value: 'true', label: "Cette affirmation est tout à fait exacte.", correct: false }
+                ]
+            },
+            {
+                id: 'err2',
+                fictionalText: "La planète Terre accomplit sa révolution (son tour complet) autour du Soleil en seulement 24 heures de temps.",
+                choices: [
+                    { value: 'false_rev', label: "C'est faux : la Terre met 365 jours (1 an) pour faire le tour du Soleil. C'est sa rotation sur elle-même qui dure 24 heures.", correct: true },
+                    { value: 'false_moon', label: "C'est faux : la Terre tourne autour de la Lune en 24 heures.", correct: false },
+                    { value: 'true', label: "Cette affirmation est tout à fait exacte.", correct: false }
+                ]
+            },
+            {
+                id: 'err3',
+                fictionalText: "Neptune, étant la planète la plus proche du Soleil, affiche des températures brûlantes à sa surface avoisinant les +500°C.",
+                choices: [
+                    { value: 'false_dist', label: "C'est faux : Neptune est la planète la plus lointaine du Soleil. Elle est donc glacée (-200°C). C'est Mercure ou Vénus qui sont très proches.", correct: true },
+                    { value: 'false_color', label: "C'est faux : Neptune est proche mais elle est protégée par ses nuages magiques.", correct: false },
+                    { value: 'true', label: "Cette affirmation est tout à fait exacte.", correct: false }
+                ]
+            }
+        ];
+
+        function loadMission3() {
+            const container = document.getElementById('mission-workspace');
+            
+            let htmlContent = '<div class="space-y-5">';
+            
+            transmissionReports.forEach((report, index) => {
+                let radioOptionsHTML = '';
+                report.choices.forEach(choice => {
+                    radioOptionsHTML += `
+                        <label class="flex items-start gap-2 bg-space-800 p-2 rounded-lg border border-space-700 cursor-pointer hover:border-space-accent transition-all text-xs">
+                            <input type="radio" name="m3-q-${report.id}" value="${choice.value}" class="mt-0.5 accent-space-accent">
+                            <span class="text-gray-300">${choice.label}</span>
+                        </label>
+                    `;
+                });
+
+                htmlContent += `
+                    <div class="bg-space-900 p-4 rounded-xl border border-space-600">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="bg-space-neonOrange text-space-900 text-[10px] font-bold px-2 py-0.5 rounded font-mono">TEXTE TRANSMIS #${index+1}</span>
+                            <span class="text-xs text-red-400 font-bold">⚠️ Contient une anomalie scientifique</span>
+                        </div>
+                        <p class="text-xs italic text-gray-400 border-l-2 border-red-500 pl-3 py-1 mb-3">
+                            "${report.fictionalText}"
+                        </p>
+                        <div class="space-y-1.5">
+                            <span class="text-[10px] text-space-accent font-mono block uppercase">Correction proposée :</span>
+                            ${radioOptionsHTML}
+                        </div>
+                    </div>
+                `;
+            });
+
+            htmlContent += '</div>';
+            container.innerHTML = htmlContent;
+        }
+
+        function validateMission3() {
+            const feedback = document.getElementById('feedback-display');
+            feedback.classList.remove('hidden');
+
+            let answeredAll = true;
+            let correctCount = 0;
+
+            transmissionReports.forEach(report => {
+                const checkedOption = document.querySelector(`input[name="m3-q-${report.id}"]:checked`);
+                if (!checkedOption) {
+                    answeredAll = false;
+                } else {
+                    const selectedChoice = report.choices.find(c => c.value === checkedOption.value);
+                    if (selectedChoice && selectedChoice.correct) {
+                        correctCount++;
+                    }
+                }
+            });
+
+            if (!answeredAll) {
+                feedback.className = "mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono bg-red-950 border border-red-500 text-red-300";
+                feedback.innerHTML = "❌ Alerte Transmission : Tu dois corriger les 3 rapports scientifiques pour pouvoir valider la mission !";
+                return;
+            }
+
+            let earnedPoints = 0;
+            let status = 'failed';
+
+            if (correctCount === 3) {
+                earnedPoints = 15;
+                status = 'completed';
+                feedback.className = "mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono bg-emerald-950 border border-emerald-500 text-emerald-300";
+                feedback.innerHTML = `
+                    <strong>🎉 RAPPORT DE SÉCURITÉ CONFORME ! (Score : +15 pts)</strong><br>
+                    Parfait ! Tu as repéré et corrigé les 3 erreurs avec brio :<br>
+                    1. <strong>Jupiter gazeuse</strong> : On ne peut pas garer de Rover dessus, c'est une boule de gaz géante.<br>
+                    2. <strong>Révolution terrestre</strong> : La Terre tourne autour du Soleil en 365,25 jours (1 an), pas en 24h (qui est le cycle de rotation sur elle-même).<br>
+                    3. <strong>Position de Neptune</strong> : Elle est la 8ème planète, donc la plus reculée et glaciale (-200°C), contrairement à Mercure qui est la plus proche.
+                `;
+            } else {
+                feedback.className = "mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono bg-red-950 border border-red-500 text-red-300";
+                feedback.innerHTML = `
+                    <strong>❌ ANALYSE PARTIELLE (${correctCount} sur 3 correct) - (Score : 0 pt)</strong><br>
+                    Certaines corrections que tu as proposées contiennent encore des contresens scientifiques. <br>
+                    <em>Conseil : Relis attentivement chaque rapport fictif et utilise l'indice si nécessaire. Rappelle-toi les définitions simples de rotation (tourner sur soi-même en 24h) et révolution (faire le tour du Soleil en 1 an).</em>
+                `;
+            }
+
+            gameData.scores.mission3 = earnedPoints;
+            gameData.status.mission3 = status;
+            updateGlobalHUD();
+        }
+
+
+        // ==========================================
+        // MODULE DE LA MISSION 4 : MAQUETTE DU SYSTEME SOLAIRE
+        // ==========================================
+        // Liste simplifiée des planètes et caractéristiques à associer
+        const initialPuzzlePlanets = [
+            { id: 'saturne', name: 'Saturne', hint: 'Splendides anneaux visibles', correctOrder: 5, info: 'Célèbre pour ses magnifiques et immenses anneaux de glace.' },
+            { id: 'mercure', name: 'Mercure', hint: 'Plus proche du Soleil', correctOrder: 0, info: 'La plus petite planète, brûlée par le Soleil.' },
+            { id: 'neptune', name: 'Neptune', hint: 'La plus lointaine', correctOrder: 7, info: 'Planète de glace bleue, balayée par des tempêtes géantes.' },
+            { id: 'terre', name: 'Terre', hint: 'De l\'eau liquide libre', correctOrder: 2, info: 'Notre planète bleue, riche en eau liquide et en oxygène.' },
+            { id: 'venus', name: 'Vénus', hint: 'Chaleur infernale (effet de serre)', correctOrder: 1, info: 'La plus chaude à cause d\'un effet de serre extrême.' },
+            { id: 'mars', name: 'Mars', hint: 'Surnommée planète Rouge', correctOrder: 3, info: 'Le sol de poussière d\'oxyde de fer lui donne sa couleur.' },
+            { id: 'uranus', name: 'Uranus', hint: 'Planète géante couchée', correctOrder: 6, info: 'Une géante de glace de couleur vert-bleu tournant sur le côté.' },
+            { id: 'jupiter', name: 'Jupiter', hint: 'La plus gigantesque', correctOrder: 4, info: 'La plus massive du Système solaire avec sa Grande Tempête.' }
+        ];
+
+        function loadMission4() {
+            const container = document.getElementById('mission-workspace');
+
+            // Mélanger le tableau pour le jeu de tri
+            const shuffledPlanets = [...initialPuzzlePlanets].sort(() => Math.random() - 0.5);
+            window.currentPuzzleState = shuffledPlanets.map(p => p.id);
+
+            renderPuzzleBoard();
+        }
+
+        function renderPuzzleBoard() {
+            const container = document.getElementById('mission-workspace');
+            
+            // Génération de la maquette avec des slots ordonnés du Soleil vers l'extérieur
+            let slotsHTML = '';
+            for (let i = 0; i < 8; i++) {
+                // Trouver quelle planète est actuellement déposée dans ce slot
+                const planetId = window.currentPuzzleState[i];
+                const planetObj = initialPuzzlePlanets.find(p => p.id === planetId);
+
+                // Couleur dynamique pour égayer la maquette
+                const sciColor = planetsScientificData[planetId].color;
+
+                slotsHTML += `
+                    <div class="bg-space-900 border-2 border-dashed border-space-600 rounded-xl p-3 flex flex-col items-center justify-between min-h-[140px] text-center relative transition-all">
+                        <span class="absolute top-1 left-2 text-[9px] font-mono text-space-accent font-bold">SLOT #${i+1}</span>
+                        
+                        <!-- Mini Tracé Visuel de la planète en SVG -->
+                        <div class="w-12 h-12 mt-3 rounded-full flex items-center justify-center" style="box-shadow: 0 0 10px ${sciColor}50;">
+                            <svg class="w-10 h-10" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="30" fill="${sciColor}" />
+                                ${planetId === 'saturne' ? '<ellipse cx="50" cy="50" rx="45" ry="10" fill="none" stroke="#fef08a" stroke-width="5" transform="rotate(-15 50 50)"/>' : ''}
+                                ${planetId === 'neptune' || planetId === 'uranus' ? '<circle cx="50" cy="50" r="30" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="2,2" />' : ''}
+                            </svg>
+                        </div>
+
+                        <div class="w-full">
+                            <span class="text-xs font-bold text-white block mt-1">${planetObj.name}</span>
+                            <span class="text-[9px] text-gray-400 block italic leading-tight">${planetObj.hint}</span>
+                        </div>
+
+                        <!-- Boutons de commande pour déplacer la planète à gauche ou à droite -->
+                        <div class="flex gap-2 mt-2 w-full">
+                            <button onclick="movePlanet(${i}, -1)" class="flex-1 bg-space-700 hover:bg-space-accent hover:text-space-900 text-white rounded text-[10px] font-bold py-1 transition-all">◀</button>
+                            <button onclick="movePlanet(${i}, 1)" class="flex-1 bg-space-700 hover:bg-space-accent hover:text-space-900 text-white rounded text-[10px] font-bold py-1 transition-all">▶</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <!-- Soleil décoratif à gauche représentant le point de départ -->
+                    <div class="flex items-center gap-3 bg-gradient-to-r from-yellow-600 to-space-900 p-3 rounded-xl border border-yellow-500">
+                        <div class="w-10 h-10 rounded-full bg-yellow-400 animate-pulse flex items-center justify-center text-xl shadow-lg shadow-yellow-500/50">☀️</div>
+                        <div>
+                            <span class="text-xs font-bold text-white block">ORDRE DEPUIS LE SOLEIL</span>
+                            <p class="text-[11px] text-yellow-100">Range les planètes de la plus proche (à gauche) à la plus lointaine (à droite) à l'aide des flèches.</p>
+                        </div>
+                    </div>
+
+                    <!-- Grille des slots de la maquette -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2.5">
+                        ${slotsHTML}
+                    </div>
+
+                    <div class="bg-space-900 p-3 rounded-xl border border-space-700 text-xs">
+                        <span class="font-bold text-space-accent font-mono block mb-1">🔍 Rappel scientifique CM1 :</span>
+                        Dans notre Système solaire, il y a <strong>4 planètes rocheuses</strong> proches du Soleil (Mercure, Vénus, Terre, Mars) puis <strong>4 planètes gazeuses géantes</strong> et très froides à la périphérie (Jupiter, Saturne, Uranus, Neptune).
+                    </div>
+                </div>
+            `;
+        }
+
+        // Permuter les éléments du puzzle
+        function movePlanet(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= 8) return; // Limites dépassées
+
+            // Permutation simple
+            const temp = window.currentPuzzleState[index];
+            window.currentPuzzleState[index] = window.currentPuzzleState[newIndex];
+            window.currentPuzzleState[newIndex] = temp;
+
+            renderPuzzleBoard();
+        }
+
+        function validateMission4() {
+            const feedback = document.getElementById('feedback-display');
+            feedback.classList.remove('hidden');
+
+            // Vérification de l'ordre
+            let errorsCount = 0;
+            const correctOrderIds = ['mercure', 'venus', 'terre', 'mars', 'jupiter', 'saturne', 'uranus', 'neptune'];
+
+            for (let i = 0; i < 8; i++) {
+                if (window.currentPuzzleState[i] !== correctOrderIds[i]) {
+                    errorsCount++;
+                }
+            }
+
+            let earnedPoints = 0;
+            let status = 'failed';
+
+            if (errorsCount === 0) {
+                earnedPoints = 15;
+                status = 'completed';
+                feedback.className = "mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono bg-emerald-950 border border-emerald-500 text-emerald-300";
+                feedback.innerHTML = `
+                    <strong>🎉 SYSTÈME PARFAITEMENT ALIGNÉ ! (Score : +15 pts)</strong><br>
+                    Fantastique ! Tu as parfaitement reconstitué l'alignement des planètes en partant du Soleil :<br>
+                    <strong>1. Mercure ➔ 2. Vénus ➔ 3. Terre ➔ 4. Mars ➔ 5. Jupiter ➔ 6. Saturne ➔ 7. Uranus ➔ 8. Neptune.</strong><br>
+                    Tu as également compris les grandes catégories : les telluriques (rocheuses) proches de l'étoile et les géantes de gaz et de glace réparties à l'extérieur !
+                `;
+            } else {
+                feedback.className = "mb-4 p-3 rounded-xl text-xs leading-relaxed font-mono bg-red-950 border border-red-500 text-red-300";
+                feedback.innerHTML = `
+                    <strong>❌ DÉSÉQUILIBRE ORBITAL (${8 - errorsCount} sur 8 bien placées) - (Score : 0 pt)</strong><br>
+                    La maquette présente encore des planètes inversées par rapport à leur vraie distance au Soleil. <br>
+                    <em>Conseil : Relis la phrase mémo-technique bien connue : "<strong>M</strong>e <strong>V</strong>oici, <strong>T</strong>out <strong>M</strong>ouillé, <strong>J</strong>e <strong>S</strong>uivant <strong>U</strong>n <strong>N</strong>uage" pour retrouver la première lettre de chaque planète dans le bon ordre ! (Mercure, Vénus, Terre, Mars, Jupiter, Saturne, Uranus, Neptune).</em>
+                `;
+            }
+
+            gameData.scores.mission4 = earnedPoints;
+            gameData.status.mission4 = status;
+            updateGlobalHUD();
+        }
+
+
+        // ==========================================
+        // VALIDATION GÉNÉRALE ET REDIRECTION DE MISSION
+        // ==========================================
+        function validateCurrentMission() {
+            const currentM = gameData.currentMission;
+            
+            if (currentM === 1) {
+                validateMission1();
+            } else if (currentM === 2) {
+                validateMission2();
+            } else if (currentM === 3) {
+                validateMission3();
+            } else if (currentM === 4) {
+                validateMission4();
+            }
+        }
+
+
+        // ==========================================
+        // PROCESSUS DE VICTOIRE FINALE ET RE-ENTRAÎNEMENT
+        // ==========================================
+        function showVictoryScreen(score) {
+            document.getElementById('victory-score').innerText = `${score} / 60 pts`;
+            document.getElementById('victory-screen').classList.remove('hidden');
+        }
+
+        function closeVictory() {
+            document.getElementById('victory-screen').classList.add('hidden');
+        }
+
+        function restartFullGame() {
+            // Remise à zéro totale de l'état
+            gameData.scores.mission1 = 0;
+            gameData.scores.mission2 = 0;
+            gameData.scores.mission3 = 0;
+            gameData.scores.mission4 = 0;
+
+            gameData.status.mission1 = 'unstarted';
+            gameData.status.mission2 = 'unstarted';
+            gameData.status.mission3 = 'unstarted';
+            gameData.status.mission4 = 'unstarted';
+
+            gameData.hintsUsed.mission1 = 0;
+            gameData.hintsUsed.mission2 = 0;
+            gameData.hintsUsed.mission3 = 0;
+            gameData.hintsUsed.mission4 = 0;
+
+            closeVictory();
+            switchMission(1);
+            updateGlobalHUD();
+
+            showModal("Nouveau départ", "Toutes les bases de données ont été effacées. C'est reparti pour une nouvelle carrière d'astronaute !");
+        }
+    </script>
+</body>
+</html>

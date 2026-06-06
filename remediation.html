@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission Système Solaire - Remédiation CM1</title>
+    <!-- Tailwind CSS pour un design moderne -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome pour les icônes spatiales et ludiques -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts pour une typographie ludique et lisible -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(circle at center, #1b1b3a 0%, #08081e 100%);
+            color: #f3f4f6;
+        }
+        .title-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d0d2b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4f46e5;
+            border-radius: 4px;
+        }
+        /* Card Flip effect */
+        .flip-card {
+            background-color: transparent;
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+        /* Étoiles animées en arrière-plan */
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: pulse 2s infinite ease-in-out;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+        /* Zone d'impression personnalisée */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-section {
+                display: block !important;
+                page-break-after: always;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen relative overflow-x-hidden pb-12">
+    <!-- Étoiles d'arrière-plan générées en JS -->
+    <div id="stars-container" class="absolute inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+    <!-- HEADER PRINCIPAL -->
+    <header class="relative z-10 max-w-7xl mx-auto px-4 pt-6 pb-4 no-print">
+        <div class="flex flex-col md:flex-row items-center justify-between bg-gray-900/60 backdrop-blur-md border border-indigo-500/30 rounded-2xl p-6 shadow-2xl">
+            <div class="flex items-center gap-4 mb-4 md:mb-0">
+                <div class="bg-indigo-600 p-3 rounded-xl shadow-lg animate-bounce">
+                    <i class="fa-solid fa-rocket text-2xl text-yellow-300"></i>
+                </div>
+                <div>
+                    <h1 class="title-font text-3xl md:text-4xl font-bold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-pink-400 to-indigo-300">
+                        Mission Système Solaire
+                    </h1>
+                    <p class="text-sm text-indigo-200">Parcours interactif de remédiation personnalisé — CM1</p>
+                </div>
+            </div>
+            
+            <div class="flex flex-wrap gap-3 items-center">
+                <!-- Selecteur de niveau -->
+                <div class="bg-gray-800/80 border border-indigo-500/40 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-xs font-semibold text-indigo-300 uppercase">Niveau :</span>
+                    <select id="level-select" class="bg-transparent text-yellow-300 font-bold text-sm focus:outline-none cursor-pointer">
+                        <option value="soutien" class="bg-gray-900 text-yellow-300">Soutien 🌟</option>
+                        <option value="standard" class="bg-gray-900 text-pink-300" selected>Standard ⭐⭐</option>
+                        <option value="expert" class="bg-gray-900 text-purple-300">Expert 🚀</option>
+                    </select>
+                </div>
+
+                <!-- Boutons d'impression et sauvegarde -->
+                <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-print"></i> Imprimer la fiche
+                </button>
+                <button id="regen-btn" onclick="regenerateRemediation()" class="bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-arrows-rotate"></i> Générer une nouvelle remédiation
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ZONE DE SUIVI & PROGRESSION GLOBALE -->
+    <section class="relative z-10 max-w-7xl mx-auto px-4 mb-6 no-print">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <!-- Score & Progression -->
+            <div class="bg-gray-900/50 backdrop-blur-md border border-indigo-500/20 rounded-2xl p-4 flex flex-col justify-between">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs font-bold text-indigo-300 uppercase tracking-wider">Progression Générale</span>
+                    <span id="progress-percent" class="text-xs bg-indigo-500/30 text-indigo-300 px-2 py-0.5 rounded-full font-bold">0%</span>
+                </div>
+                <div class="w-full bg-gray-800 rounded-full h-3 mb-3 overflow-hidden">
+                    <div id="progress-bar" class="bg-gradient-to-r from-pink-500 to-indigo-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-300">Activités validées :</span>
+                    <span id="validated-count" class="font-bold text-yellow-300">0 / 0</span>
+                </div>
+            </div>
+
+            <!-- Score global -->
+            <div class="bg-gray-900/50 backdrop-blur-md border border-indigo-500/20 rounded-2xl p-4 flex items-center gap-4">
+                <div class="bg-yellow-500/20 p-3 rounded-xl text-yellow-400">
+                    <i class="fa-solid fa-trophy text-2xl"></i>
+                </div>
+                <div>
+                    <span class="text-xs text-indigo-300 block font-bold uppercase tracking-wider">Score Global</span>
+                    <span id="global-score" class="text-2xl font-black text-white">0 pts</span>
+                    <span id="score-stars" class="block text-yellow-400 text-xs"></span>
+                </div>
+            </div>
+
+            <!-- Badges Obtenus -->
+            <div class="bg-gray-900/50 backdrop-blur-md border border-indigo-500/20 rounded-2xl p-4 col-span-1 md:col-span-2 flex flex-col justify-between">
+                <span class="text-xs font-bold text-indigo-300 uppercase tracking-wider mb-2 block">Mes Badges d'Explorateur</span>
+                <div id="badges-container" class="flex flex-wrap gap-3 items-center">
+                    <!-- Les badges se débloquent dynamiquement -->
+                    <span class="text-xs text-gray-400 italic">Débloque des badges en réussissant les défis !</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- INTERFACE PRINCIPALE -->
+    <main class="relative z-10 max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
+        
+        <!-- COLONNE GAUCHE : SÉLECTION DES DIFFICULTÉS -->
+        <aside class="lg:col-span-4 bg-gray-900/60 backdrop-blur-md border border-indigo-500/30 rounded-2xl p-6 shadow-xl h-fit">
+            <h2 class="title-font text-lg font-bold text-yellow-300 mb-4 flex items-center gap-2 border-b border-indigo-500/20 pb-2">
+                <i class="fa-solid fa-clipboard-list"></i> Diagnostic des difficultés
+            </h2>
+            <p class="text-xs text-indigo-200 mb-4">
+                Sélectionnez la ou les difficultés repérées chez l'élève lors de l'évaluation pour générer son parcours de remédiation :
+            </p>
+
+            <div class="space-y-3" id="difficulties-list">
+                <!-- Checkbox 1 -->
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-gray-800/40 hover:bg-gray-800/80 border border-indigo-500/10 hover:border-indigo-500/30 transition-all cursor-pointer">
+                    <input type="checkbox" value="diff1" checked class="mt-1 w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500 focus:ring-2" onchange="updateSelectedDifficulties()">
+                    <div>
+                        <span class="text-sm font-semibold text-gray-200 block">Je confonds planète et étoile</span>
+                        <span class="text-[10px] text-pink-400">Soleil vs Planètes</span>
+                    </div>
+                </label>
+
+                <!-- Checkbox 2 -->
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-gray-800/40 hover:bg-gray-800/80 border border-indigo-500/10 hover:border-indigo-500/30 transition-all cursor-pointer">
+                    <input type="checkbox" value="diff2" checked class="mt-1 w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500 focus:ring-2" onchange="updateSelectedDifficulties()">
+                    <div>
+                        <span class="text-sm font-semibold text-gray-200 block">Je confonds planète et satellite</span>
+                        <span class="text-[10px] text-indigo-400">La Lune vs la Terre</span>
+                    </div>
+                </label>
+
+                <!-- Checkbox 3 -->
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-gray-800/40 hover:bg-gray-800/80 border border-indigo-500/10 hover:border-indigo-500/30 transition-all cursor-pointer">
+                    <input type="checkbox" value="diff3" class="mt-1 w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500 focus:ring-2" onchange="updateSelectedDifficulties()">
+                    <div>
+                        <span class="text-sm font-semibold text-gray-200 block">Je ne connais pas l'ordre des planètes</span>
+                        <span class="text-[10px] text-teal-400">De Mercure à Neptune</span>
+                    </div>
+                </label>
+
+                <!-- Checkbox 4 -->
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-gray-800/40 hover:bg-gray-800/80 border border-indigo-500/10 hover:border-indigo-500/30 transition-all cursor-pointer">
+                    <input type="checkbox" value="diff4" class="mt-1 w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500 focus:ring-2" onchange="updateSelectedDifficulties()">
+                    <div>
+                        <span class="text-sm font-semibold text-gray-200 block">Je ne sais pas situer la Terre</span>
+                        <span class="text-[10px] text-green-400">Position 3ème orbite & habitabilité</span>
+                    </div>
+                </label>
+
+                <!-- Checkbox 5 -->
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-gray-800/40 hover:bg-gray-800/80 border border-indigo-500/10 hover:border-indigo-500/30 transition-all cursor-pointer">
+                    <input type="checkbox" value="diff5" class="mt-1 w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500 focus:ring-2" onchange="updateSelectedDifficulties()">
+                    <div>
+                        <span class="text-sm font-semibold text-gray-200 block">Je ne comprends pas le rôle du Soleil</span>
+                        <span class="text-[10px] text-yellow-400">Gravité, lumière, chaleur</span>
+                    </div>
+                </label>
+
+                <!-- Checkbox 6 -->
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-gray-800/40 hover:bg-gray-800/80 border border-indigo-500/10 hover:border-indigo-500/30 transition-all cursor-pointer">
+                    <input type="checkbox" value="diff6" class="mt-1 w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500 focus:ring-2" onchange="updateSelectedDifficulties()">
+                    <div>
+                        <span class="text-sm font-semibold text-gray-200 block">Identifier les caractéristiques</span>
+                        <span class="text-[10px] text-orange-400">Planètes rocheuses vs gazeuses</span>
+                    </div>
+                </label>
+
+                <!-- Checkbox 7 -->
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-gray-800/40 hover:bg-gray-800/80 border border-indigo-500/10 hover:border-indigo-500/30 transition-all cursor-pointer">
+                    <input type="checkbox" value="diff7" class="mt-1 w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500 focus:ring-2" onchange="updateSelectedDifficulties()">
+                    <div>
+                        <span class="text-sm font-semibold text-gray-200 block">Je ne sais pas lire un schéma</span>
+                        <span class="text-[10px] text-purple-400">Échelles, orbites, représentations</span>
+                    </div>
+                </label>
+
+                <!-- Checkbox 8 -->
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-gray-800/40 hover:bg-gray-800/80 border border-indigo-500/10 hover:border-indigo-500/30 transition-all cursor-pointer">
+                    <input type="checkbox" value="diff8" class="mt-1 w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500 focus:ring-2" onchange="updateSelectedDifficulties()">
+                    <div>
+                        <span class="text-sm font-semibold text-gray-200 block">Utiliser le vocabulaire scientifique</span>
+                        <span class="text-[10px] text-red-400">Orbite, révolution, rotation...</span>
+                    </div>
+                </label>
+            </div>
+        </aside>
+
+        <!-- COLONNE DROITE : PARCOURS DE REMÉDIATION ACTIF -->
+        <section class="lg:col-span-8 space-y-6">
+            
+            <!-- CONTENEUR DES ONGLETS DE DIFFICULTÉS GÉNÉRÉES -->
+            <div id="difficulty-tabs" class="flex flex-wrap gap-2 p-1.5 bg-gray-900/60 backdrop-blur-md rounded-2xl border border-indigo-500/20">
+                <!-- Injecté dynamiquement en JS -->
+            </div>
+
+            <!-- CONTENU DE LA REMÉDIATION COURANTE -->
+            <div id="remediation-content" class="bg-gray-900/40 backdrop-blur-md border border-indigo-500/30 rounded-3xl p-6 shadow-2xl min-h-[500px] flex flex-col justify-between">
+                <!-- Chargé dynamiquement par JS -->
+                <div class="flex flex-col items-center justify-center text-center py-20">
+                    <div class="bg-indigo-600/30 p-6 rounded-full text-indigo-400 text-5xl mb-4 animate-pulse">
+                        <i class="fa-solid fa-space-shuttle"></i>
+                    </div>
+                    <h3 class="title-font text-2xl font-bold text-white mb-2">Bienvenue Commandant d'équipage !</h3>
+                    <p class="text-gray-300 max-w-md text-sm">
+                        Cochez à gauche les difficultés observées pour que l'ordinateur de bord prépare votre feuille de route intergalactique sur-mesure !
+                    </p>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- SECTION PRÊTE À L'IMPRESSION (Invisible par défaut, formatée pour l'impression propre) -->
+    <div id="print-area" class="hidden">
+        <!-- Fiche élève imprimée générée dynamiquement -->
+    </div>
+
+    <!-- MODAL DE FEEDBACK INTERACTIF (Alternative saine à alert) -->
+    <div id="feedback-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div id="feedback-card" class="bg-gray-900 border-2 border-indigo-500 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl relative overflow-hidden">
+            <!-- Particules de fond décoratives -->
+            <div class="absolute -top-10 -left-10 w-24 h-24 bg-pink-500/20 rounded-full blur-2xl"></div>
+            <div class="absolute -bottom-10 -right-10 w-24 h-24 bg-indigo-500/20 rounded-full blur-2xl"></div>
+
+            <div id="feedback-icon" class="text-6xl mb-4 text-emerald-400">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            
+            <h3 id="feedback-title" class="title-font text-2xl font-black text-white mb-2"></h3>
+            
+            <p id="feedback-message" class="text-gray-300 text-sm mb-6"></p>
+
+            <div id="feedback-explanation" class="bg-gray-800/80 p-3 rounded-xl text-xs text-indigo-200 border border-indigo-500/20 mb-6 text-left">
+                <!-- Explication pédagogique -->
+            </div>
+
+            <div class="flex gap-3 justify-center">
+                <button id="feedback-retry-btn" class="bg-gray-700 hover:bg-gray-600 text-white font-bold px-4 py-2 rounded-xl text-sm transition-all hidden">
+                    <i class="fa-solid fa-rotate-left"></i> Réessayer
+                </button>
+                <button id="feedback-action-btn" onclick="closeFeedback()" class="bg-gradient-to-r from-pink-500 to-indigo-600 hover:from-pink-600 hover:to-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl text-sm transition-all shadow-lg">
+                    Continuer la mission 🚀
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CODE SCRIPT JAVASCRIPT PRINCIPAL -->
+    <script>
+        // DONNÉES PÉDAGOGIQUES ET VARIABLES GLOBALES
+        const ALL_DIFFICULTIES = {
+            diff1: {
+                title: "Planète vs Étoile",
+                tabName: "Planète/Étoile",
+                competence: "Distinguer une planète d'une étoile",
+                icon: "fa-solid fa-sun",
+                badge: "Explorateur Stellaire",
+                badgeIcon: "fa-regular fa-sun text-yellow-300",
+                // JE DÉCOUVRE
+                discovery: {
+                    desc: "Sais-tu ce qui différencie le Soleil d'une planète comme la Terre ? C'est simple mais magique !",
+                    cards: [
+                        {
+                            term: "L'Étoile (Exemple : Le Soleil)",
+                            definition: "C'est une gigantesque boule de gaz très chaud qui <strong>produit sa propre lumière et sa propre chaleur</strong> grâce à des réactions nucléaires.",
+                            visual: `<div class="w-16 h-16 rounded-full bg-yellow-400 animate-pulse border-4 border-yellow-200 shadow-[0_0_20px_#f59e0b] mx-auto flex items-center justify-center text-xs font-black text-gray-900">Soleil</div>`
+                        },
+                        {
+                            term: "La Planète (Exemple : La Terre)",
+                            definition: "C'est un corps céleste rond qui <strong>ne produit pas sa propre lumière</strong>. Elle tourne autour d'une étoile (le Soleil) et reflète simplement sa lumière.",
+                            visual: `<div class="w-12 h-12 rounded-full bg-blue-500 border-2 border-blue-300 shadow-[0_0_10px_#3b82f6] mx-auto flex items-center justify-center text-xs font-bold text-white">Terre</div>`
+                        }
+                    ],
+                    interactiveSchema: `
+                        <div class="bg-gray-950 p-4 rounded-xl border border-yellow-500/30 flex flex-col md:flex-row items-center gap-4 justify-around">
+                            <div class="text-center">
+                                <span class="block text-xs text-yellow-400 font-bold uppercase mb-1">Source de lumière</span>
+                                <svg class="w-32 h-32 mx-auto" viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="25" fill="#f59e0b" filter="drop-shadow(0px 0px 8px #f59e0b)" />
+                                    <path d="M50 10 L50 20 M50 80 L50 90 M10 50 L20 50 M80 50 L90 50" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+                                    <path d="M22 22 L30 30 M70 70 L78 78 M22 70 L30 60 M70 30 L78 22" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+                                    <text x="50" y="55" font-size="10" font-weight="bold" text-anchor="middle" fill="#111827">SOLEIL</text>
+                                </svg>
+                                <span class="text-xs text-gray-300 block mt-2">Émet sa propre lumière</span>
+                            </div>
+                            <div class="text-yellow-500 animate-pulse text-2xl hidden md:block">
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </div>
+                            <div class="text-center">
+                                <span class="block text-xs text-indigo-400 font-bold uppercase mb-1">Reflet de lumière</span>
+                                <svg class="w-32 h-32 mx-auto" viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="20" fill="#3b82f6" />
+                                    <!-- Ombre sur la planète -->
+                                    <path d="M 50 30 A 20 20 0 0 0 50 70 A 20 20 0 0 1 50 30" fill="#1e1b4b" opacity="0.6" />
+                                    <text x="50" y="54" font-size="10" font-weight="bold" text-anchor="middle" fill="white">TERRE</text>
+                                </svg>
+                                <span class="text-xs text-gray-300 block mt-2">Reçoit et reflète la lumière</span>
+                            </div>
+                        </div>
+                    `
+                },
+                // JE M'ENTRAÎNE
+                training: {
+                    type: "association",
+                    title: "Le Tri Cosmique !",
+                    instruction: "Associe correctement chaque astre à sa catégorie (Planète ou Étoile).",
+                    items: [
+                        { name: "Le Soleil", category: "Étoile", explanation: "Le Soleil est notre étoile car il brille par lui-même." },
+                        { name: "La Terre", category: "Planète", explanation: "La Terre est une planète rocheuse qui tourne autour du Soleil." },
+                        { name: "Mars", category: "Planète", explanation: "Mars, la planète rouge, ne produit pas sa propre lumière." },
+                        { name: "Sirius (dans le ciel la nuit)", category: "Étoile", explanation: "Sirius est une étoile lointaine, très brillante dans la galaxie." }
+                    ]
+                },
+                // JE VÉRIFIE
+                challenge: {
+                    question: "Si j'observe un astre dans le ciel lointain qui fabrique de l'énergie et brille très fort par lui-même, de quoi s'agit-il ?",
+                    options: ["Une planète géante", "Une étoile", "Un astéroïde"],
+                    correctIndex: 1,
+                    explanation: "Une étoile génère sa propre lumière par des réactions d'énergie internes, contrairement aux planètes et astéroïdes qui ne font que refléter la lumière.",
+                    hint: "Pense au Soleil ! Brille-t-il tout seul ou a-t-il besoin de quelqu'un d'autre ?"
+                }
+            },
+            diff2: {
+                title: "Planète vs Satellite",
+                tabName: "Planète/Satellite",
+                competence: "Distinguer une planète d'un satellite naturel",
+                icon: "fa-solid fa-circle-nodes",
+                badge: "Commandant de Satellite",
+                badgeIcon: "fa-solid fa-satellite text-indigo-400",
+                discovery: {
+                    desc: "Une planète et un satellite naturel (comme la Lune) ne tournent pas autour de la même chose. C'est l'orbite qui fait la différence !",
+                    cards: [
+                        {
+                            term: "La Planète",
+                            definition: "C'est un grand astre de forme ronde qui <strong>tourne directement autour d'une étoile</strong> (le Soleil).",
+                            visual: `<div class="text-indigo-400 text-center"><i class="fa-solid fa-circle text-4xl"></i><span class="block text-[10px] mt-1">Orbite le Soleil</span></div>`
+                        },
+                        {
+                            term: "Le Satellite naturel",
+                            definition: "C'est un astre généralement plus petit qui <strong>tourne autour d'une planète</strong> (comme la Lune tourne autour de la Terre).",
+                            visual: `<div class="text-emerald-400 text-center"><i class="fa-solid fa-satellite-dish text-4xl text-gray-300"></i><span class="block text-[10px] mt-1">Orbite une Planète</span></div>`
+                        }
+                    ],
+                    interactiveSchema: `
+                        <div class="bg-gray-950 p-4 rounded-xl border border-indigo-500/30 flex justify-center">
+                            <svg class="w-full max-w-[400px]" viewBox="0 0 200 100">
+                                <!-- Le soleil -->
+                                <circle cx="20" cy="50" r="12" fill="#eab308" />
+                                <text x="20" y="53" font-size="6" font-weight="bold" text-anchor="middle" fill="#111827">SOLEIL</text>
+                                
+                                <!-- Orbite de la planète -->
+                                <ellipse cx="20" cy="50" rx="100" ry="35" fill="none" stroke="#4f46e5" stroke-dasharray="2,2" stroke-width="0.5"/>
+                                
+                                <!-- La Terre -->
+                                <circle cx="120" cy="50" r="6" fill="#3b82f6" />
+                                <text x="120" y="42" font-size="5" fill="white" font-weight="bold" text-anchor="middle">Terre</text>
+                                
+                                <!-- Orbite du satellite -->
+                                <ellipse cx="120" cy="50" rx="15" ry="8" fill="none" stroke="#10b981" stroke-dasharray="1,1" stroke-width="0.5"/>
+                                
+                                <!-- La Lune -->
+                                <circle cx="132" cy="46" r="2" fill="#d1d5db" />
+                                <text x="142" y="48" font-size="4" fill="#10b981">Lune (Satellite)</text>
+                                
+                                <!-- Légendes interactives -->
+                                <path d="M 60 40 L 114 50" stroke="#4f46e5" stroke-width="0.5" marker-end="url(#arrow)" />
+                                <text x="65" y="36" font-size="4" fill="#818cf8">Orbite de la planète autour du Soleil</text>
+                            </svg>
+                        </div>
+                    `
+                },
+                training: {
+                    type: "detective",
+                    title: "Le Détective d'Orbite !",
+                    instruction: "Identifie l'erreur dans le rapport spatial ci-dessous en cliquant sur l'affirmation FAUSSE.",
+                    items: [
+                        { text: "La Terre est une planète car elle tourne autour du Soleil.", correct: true },
+                        { text: "La Lune est le satellite naturel de la Terre.", correct: true },
+                        { text: "La Lune tourne directement autour du Soleil, c'est donc une planète.", correct: false, explanation: "FAUX ! La Lune tourne d'abord autour de la Terre. C'est un satellite !" },
+                        { text: "Certaines planètes géantes ont des dizaines de satellites.", correct: true }
+                    ]
+                },
+                challenge: {
+                    question: "Si on découvrait un nouveau rocher de l'espace en train de tourner autour de la planète Mars, comment devrions-nous l'appeler ?",
+                    options: ["Une nouvelle étoile", "Un satellite de Mars", "Une nouvelle planète"],
+                    correctIndex: 1,
+                    explanation: "Puisqu'il tourne autour de la planète Mars, il s'agit d'un satellite (naturel) de Mars.",
+                    hint: "Rappelle-toi : qu'est-ce qui tourne autour d'une planète ?"
+                }
+            },
+            diff3: {
+                title: "L'Ordre des Planètes",
+                tabName: "Ordre des Planètes",
+                competence: "Connaître l'ordre des planètes à partir du Soleil",
+                icon: "fa-solid fa-arrow-down-1-9",
+                badge: "Navigateur du Système",
+                badgeIcon: "fa-solid fa-list-ol text-teal-400",
+                discovery: {
+                    desc: "Voici une phrase magique (un moyen mnémotechnique) pour retenir facilement l'ordre des 8 planètes, de la plus proche à la plus lointaine du Soleil :",
+                    cards: [
+                        {
+                            term: "La phrase magique :",
+                            definition: `"<span class='text-yellow-300 font-bold'>M</span>e <span class='text-yellow-300 font-bold'>V</span>oici, <span class='text-yellow-300 font-bold'>T</span>out <span class='text-yellow-300 font-bold'>M</span>ouillé, <span class='text-yellow-300 font-bold'>J</span>e <span class='text-yellow-300 font-bold'>S</span>uis <span class='text-yellow-300 font-bold'>U</span>n <span class='text-yellow-300 font-bold'>N</span>uage !"`,
+                            visual: `<div class="text-xs text-indigo-200 mt-2">Chaque première lettre correspond à une planète !</div>`
+                        },
+                        {
+                            term: "L'ordre exact des 8 planètes :",
+                            definition: "<ol class='list-decimal list-inside text-left text-xs text-indigo-100 space-y-1'><li><strong>M</strong>ercure</li><li><strong>V</strong>énus</li><li><strong>T</strong>erre</li><li><strong>M</strong>ars</li><li><strong>J</strong>upiter</li><li><strong>S</strong>aturne</li><li><strong>U</strong>ranus</li><li><strong>N</strong>eptune</li></ol>",
+                            visual: ""
+                        }
+                    ],
+                    interactiveSchema: `
+                        <div class="bg-gray-950 p-2 rounded-xl flex items-center justify-around overflow-x-auto text-[10px] py-4">
+                            <div class="flex items-center gap-1.5 min-w-[500px]">
+                                <span class="bg-yellow-500 text-gray-900 font-bold p-1 rounded">Soleil</span>
+                                <i class="fa-solid fa-arrow-right text-indigo-500"></i>
+                                <span class="border border-teal-500 p-1 rounded bg-teal-950">1. Mercure</span>
+                                <span class="border border-teal-500 p-1 rounded bg-teal-950">2. Vénus</span>
+                                <span class="border border-teal-500 p-1 rounded bg-teal-950">3. Terre</span>
+                                <span class="border border-teal-500 p-1 rounded bg-teal-950">4. Mars</span>
+                                <span class="border border-teal-500 p-1 rounded bg-teal-950">5. Jupiter</span>
+                                <span class="border border-teal-500 p-1 rounded bg-teal-950">6. Saturne</span>
+                                <span class="border border-teal-500 p-1 rounded bg-teal-950">7. Uranus</span>
+                                <span class="border border-teal-500 p-1 rounded bg-teal-950">8. Neptune</span>
+                            </div>
+                        </div>
+                    `
+                },
+                training: {
+                    type: "dragdrop",
+                    title: "Le Rail Cosmique !",
+                    instruction: "Mets les planètes dans le bon ordre en partant du Soleil (de 1 à 4).",
+                    items: [
+                        { name: "Terre", correctOrder: 3 },
+                        { name: "Mercure", correctOrder: 1 },
+                        { name: "Mars", correctOrder: 4 },
+                        { name: "Vénus", correctOrder: 2 }
+                    ]
+                },
+                challenge: {
+                    question: "Quelle est la 5ème planète en partant du Soleil (la première des géantes géantes de gaz) ?",
+                    options: ["Saturne", "Jupiter", "Uranus"],
+                    correctIndex: 1,
+                    explanation: "La 5ème planète est bien Jupiter. Souviens-toi : Me (1) Voici (2), Tout (3) Mouillé (4), Je (5 = Jupiter) !",
+                    hint: "Repense au 'Je' dans la phrase : 'Me Voici Tout Mouillé, Je...'"
+                }
+            },
+            diff4: {
+                title: "Situer la Terre",
+                tabName: "Situer la Terre",
+                competence: "Situer la Terre dans le Système Solaire et comprendre sa position",
+                icon: "fa-solid fa-earth-europe",
+                badge: "Citoyen de la Terre",
+                badgeIcon: "fa-solid fa-globe text-green-400",
+                discovery: {
+                    desc: "La Terre est à une place parfaite dans le Système solaire. C'est ce qu'on appelle la 'zone habitable' !",
+                    cards: [
+                        {
+                            term: "3ème Position",
+                            definition: "La Terre est la <strong>troisième planète</strong> en partant du Soleil. Ni trop près (comme Vénus où il fait trop chaud), ni trop loin (comme Mars ou Jupiter où il fait glacial).",
+                            visual: `<div class="text-green-400 text-center"><i class="fa-solid fa-earth-americas text-4xl"></i></div>`
+                        },
+                        {
+                            term: "L'eau liquide et la Vie",
+                            definition: "Grâce à cette distance idéale, l'eau reste <strong>liquide</strong> à notre surface, permettant à la vie de se développer.",
+                            visual: `<div class="text-blue-400 text-center"><i class="fa-solid fa-water text-3xl"></i></div>`
+                        }
+                    ],
+                    interactiveSchema: `
+                        <div class="bg-gray-950 p-4 rounded-xl text-center">
+                            <div class="text-xs text-gray-300 mb-2">Distance relative du Soleil :</div>
+                            <div class="flex items-center justify-center gap-2">
+                                <span class="text-xs text-orange-400">1. Mercure (Brûlant)</span>
+                                <span class="text-gray-500">|</span>
+                                <span class="text-xs text-yellow-300">2. Vénus (Four)</span>
+                                <span class="text-gray-500">|</span>
+                                <span class="text-xs bg-emerald-600/30 text-emerald-400 font-bold p-1 rounded border border-emerald-500">3. Terre (Parfait 🟢)</span>
+                                <span class="text-gray-500">|</span>
+                                <span class="text-xs text-red-400">4. Mars (Gelé)</span>
+                            </div>
+                        </div>
+                    `
+                },
+                training: {
+                    type: "portrait",
+                    title: "Le Portrait Mystère",
+                    instruction: "Je suis une planète bleue située entre Vénus et Mars. Qui suis-je ?",
+                    options: ["Mercure", "La Terre", "Saturne"],
+                    correct: "La Terre",
+                    explanation: "La Terre est bien la 3ème planète, située juste entre Vénus (2ème) et Mars (4ème) !"
+                },
+                challenge: {
+                    question: "Que se passerait-il si la Terre était située à la place de Neptune ?",
+                    options: ["Il ferait beaucoup trop chaud", "L'eau gèlerait complètement à cause du froid extrême", "Rien ne changerait"],
+                    correctIndex: 1,
+                    explanation: "Neptune est la planète la plus éloignée du Soleil. S'y trouver transformerait la Terre en une boule de glace géante et sans vie.",
+                    hint: "Plus on s'éloigne d'un feu de camp, plus..."
+                }
+            },
+            diff5: {
+                title: "Le Rôle du Soleil",
+                tabName: "Rôle du Soleil",
+                competence: "Comprendre le rôle du Soleil (lumière, chaleur, gravité)",
+                icon: "fa-solid fa-sun-plant-wilt",
+                badge: "Gardien de l'Héliosphère",
+                badgeIcon: "fa-solid fa-certificate text-yellow-500",
+                discovery: {
+                    desc: "Le Soleil est le patron de notre système ! Sans lui, rien n'existerait. Il assure trois rôles vitaux :",
+                    cards: [
+                        {
+                            term: "1. Le Chef d'Orchestre (Gravité)",
+                            definition: "Il est tellement lourd qu'il attire toutes les planètes et les empêche de se perdre dans le vide de l'espace. Elles tournent sagement autour de lui.",
+                            visual: `<i class="fa-solid fa-magnet text-2xl text-red-500"></i>`
+                        },
+                        {
+                            term: "2. Chaleur & Lumière (Énergie)",
+                            definition: "Il brille et chauffe la Terre. Sans lui, la Terre serait sombre et glacée à près de -270°C !",
+                            visual: `<i class="fa-solid fa-temperature-high text-2xl text-yellow-500"></i>`
+                        }
+                    ],
+                    interactiveSchema: `
+                        <div class="bg-gray-950 p-4 rounded-xl text-center space-y-2 text-xs">
+                            <span class="text-yellow-400 font-bold block">Le Soleil représente 99,8% de toute la masse du Système solaire !</span>
+                            <div class="w-full bg-gray-800 rounded-full h-4 overflow-hidden flex">
+                                <div class="bg-yellow-500 h-full" style="width: 99.8%"></div>
+                                <div class="bg-blue-500 h-full" style="width: 0.2%"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] text-gray-400">
+                                <span>Soleil (99.8%)</span>
+                                <span>Toutes les planètes réunies (0.2%)</span>
+                            </div>
+                        </div>
+                    `
+                },
+                training: {
+                    type: "association",
+                    title: "Les pouvoirs du Soleil !",
+                    instruction: "Relie chaque phénomène terrestre à la force correspondante du Soleil.",
+                    items: [
+                        { name: "Le jour et la nuit", category: "Lumière du Soleil", explanation: "C'est la lumière du Soleil qui éclaire la moitié de la Terre." },
+                        { name: "L'eau reste liquide", category: "Chaleur du Soleil", explanation: "Sa chaleur maintient une température douce sur Terre." },
+                        { name: "La Terre ne s'échappe pas", category: "Force de Gravité", explanation: "Le Soleil attire la Terre pour la garder en orbite." }
+                    ]
+                },
+                challenge: {
+                    question: "Pourquoi les planètes tournent-elles toutes autour du Soleil et non autour de la Terre ?",
+                    options: ["Parce que le Soleil est beaucoup plus lourd et les attire fortement", "Parce que le Soleil brille plus", "C'est juste un hasard"],
+                    correctIndex: 0,
+                    explanation: "C'est la loi de la gravité : plus un astre est lourd (massif), plus il attire les autres vers lui. Le Soleil est le plus lourd du système !",
+                    hint: "Pense au magnétisme de la masse..."
+                }
+            },
+            diff6: {
+                title: "Caractéristiques des Planètes",
+                tabName: "Caractéristiques",
+                competence: "Identifier les caractéristiques des planètes (Rocheuses vs Gazeuses)",
+                icon: "fa-solid fa-volcano",
+                badge: "Géologue de l'Espace",
+                badgeIcon: "fa-solid fa-mountain text-amber-500",
+                discovery: {
+                    desc: "Il y a deux grandes familles de planètes dans notre Système solaire. Sais-tu lesquelles ?",
+                    cards: [
+                        {
+                            term: "Les Planètes Rocheuses",
+                            definition: "Elles ont un sol solide en roche sur lequel on peut marcher. Elles sont les plus proches du Soleil : <strong>Mercure, Vénus, Terre, Mars</strong>.",
+                            visual: `<div class="bg-amber-900/60 p-2 rounded text-xs text-amber-300">Sol Solide 🪨</div>`
+                        },
+                        {
+                            term: "Les Planètes Gazeuses",
+                            definition: "Elles sont géantes et faites de gaz, sans sol solide. Elles ont souvent des anneaux et sont plus éloignées : <strong>Jupiter, Saturne, Uranus, Neptune</strong>.",
+                            visual: `<div class="bg-blue-900/60 p-2 rounded text-xs text-blue-300">Tempête de Gaz ☁️</div>`
+                        }
+                    ],
+                    interactiveSchema: `
+                        <div class="grid grid-cols-2 gap-4 bg-gray-950 p-4 rounded-xl text-center text-xs">
+                            <div class="border-r border-gray-800">
+                                <span class="font-bold text-amber-400 block mb-2">ROCHEUSES (Près du Soleil)</span>
+                                <div class="flex justify-center gap-1">
+                                    <span class="p-1 bg-gray-800 rounded">Me</span>
+                                    <span class="p-1 bg-gray-800 rounded">Vé</span>
+                                    <span class="p-1 bg-gray-800 rounded">Te</span>
+                                    <span class="p-1 bg-gray-800 rounded">Ma</span>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="font-bold text-blue-400 block mb-2">GAZEUSES (Éloignées)</span>
+                                <div class="flex justify-center gap-1">
+                                    <span class="p-1 bg-gray-800 rounded">Ju</span>
+                                    <span class="p-1 bg-gray-800 rounded">Sa</span>
+                                    <span class="p-1 bg-gray-800 rounded">Ur</span>
+                                    <span class="p-1 bg-gray-800 rounded">Ne</span>
+                                </div>
+                            </div>
+                        </div>
+                    `
+                },
+                training: {
+                    type: "association",
+                    title: "Le Grand Tri des Familles !",
+                    instruction: "Trie ces planètes dans leur bonne famille terrestre ou géante.",
+                    items: [
+                        { name: "La Terre", category: "Planète Rocheuse", explanation: "Nous marchons sur son sol de roche." },
+                        { name: "Jupiter (Géante)", category: "Planète Gazeuse", explanation: "C'est une immense boule de gaz sans sol ferme." },
+                        { name: "Mercure", category: "Planète Rocheuse", explanation: "Toute petite et très proche du Soleil, elle est faite de roche." },
+                        { name: "Saturne (et ses anneaux)", category: "Planète Gazeuse", explanation: "Elle est célèbre pour ses magnifiques anneaux de gaz et de glace." }
+                    ]
+                },
+                challenge: {
+                    question: "Sur quelles planètes un astronaute pourrait-il théoriquement poser le pied pour marcher sur le sol ?",
+                    options: ["Sur Jupiter et Saturne", "Sur la Terre et Mars uniquement", "Sur n'importe quelle planète rocheuse (Mercure, Vénus, Terre, Mars)"],
+                    correctIndex: 2,
+                    explanation: "Seules les planètes rocheuses possèdent une surface solide. Les planètes gazeuses n'ont pas de sol ferme !",
+                    hint: "Cherche la famille qui a de la roche solide."
+                }
+            },
+            diff7: {
+                title: "Lire un Schéma",
+                tabName: "Lire un Schéma",
+                competence: "Savoir lire et interpréter un schéma du Système solaire",
+                icon: "fa-solid fa-diagram-project",
+                badge: "Cartographe Spatial",
+                badgeIcon: "fa-solid fa-map text-purple-400",
+                discovery: {
+                    desc: "Les schémas de l'espace utilisent des symboles précis pour tout représenter sur une petite feuille. Apprends à les lire !",
+                    cards: [
+                        {
+                            term: "Les lignes en pointillés ou ovales",
+                            definition: "Ce sont les <strong>orbites</strong>. Elles indiquent le chemin imaginaire suivi par chaque planète en tournant autour du Soleil.",
+                            visual: `<div class="border-2 border-dashed border-indigo-500 w-12 h-6 rounded-full mx-auto"></div>`
+                        },
+                        {
+                            term: "Les échelles de taille",
+                            definition: "Sur un schéma, le Soleil est toujours dessiné beaucoup plus grand que la Terre pour montrer la différence de taille réelle, même si les distances ne peuvent pas être dessinées à l'échelle.",
+                            visual: `<div class="flex items-center justify-center gap-3"><span class="w-8 h-8 rounded-full bg-yellow-500"></span> <span class="w-2 h-2 rounded-full bg-blue-500"></span></div>`
+                        }
+                    ],
+                    interactiveSchema: `
+                        <div class="bg-gray-950 p-4 rounded-xl text-center">
+                            <svg class="w-full max-w-[320px] mx-auto" viewBox="0 0 160 80">
+                                <circle cx="10" cy="40" r="15" fill="#eab308" />
+                                <ellipse cx="10" cy="40" rx="70" ry="25" fill="none" stroke="#6366f1" stroke-width="0.7"/>
+                                <circle cx="80" cy="40" r="4" fill="#3b82f6" />
+                                <path d="M 50 15 L 75 35" stroke="#ec4899" stroke-width="0.8" />
+                                <text x="50" y="12" font-size="5" fill="#ec4899">Ligne de trajectoire (Orbite)</text>
+                            </svg>
+                        </div>
+                    `
+                },
+                training: {
+                    type: "detective",
+                    title: "L'Inspecteur des Schémas",
+                    instruction: "Trouve l'erreur commise sur le croquis de cet astronome débutant :",
+                    items: [
+                        { text: "Le Soleil est au centre du Système solaire.", correct: true },
+                        { text: "Toutes les planètes partagent exactement la même ligne d'orbite.", correct: false, explanation: "FAUX ! Chaque planète possède sa propre orbite pour ne pas entrer en collision !" },
+                        { text: "Les planètes les plus proches tournent plus vite que les lointaines.", correct: true }
+                    ]
+                },
+                challenge: {
+                    question: "Que représente le cercle en pointillés dessiné autour du Soleil sur un schéma ?",
+                    options: ["La frontière de l'univers", "L'orbite (le chemin) d'une planète", "Un anneau de poussière géant"],
+                    correctIndex: 1,
+                    explanation: "La ligne en pointillés dessine l'orbite de la planète, c'est-à-dire sa trajectoire autour du Soleil.",
+                    hint: "C'est la route invisible de la planète."
+                }
+            },
+            diff8: {
+                title: "Vocabulaire Scientifique",
+                tabName: "Vocabulaire",
+                competence: "Utiliser correctement les termes scientifiques (Rotation, Révolution, Orbite)",
+                icon: "fa-solid fa-book-atlas",
+                badge: "Docteur en Astronomie",
+                badgeIcon: "fa-solid fa-graduation-cap text-red-400",
+                discovery: {
+                    desc: "Ne confonds plus les grands mots de l'astronomie ! Voici les définitions clés :",
+                    cards: [
+                        {
+                            term: "La Rotation (La Terre tourne sur elle-même)",
+                            definition: "C'est le mouvement de la Terre qui tourne sur elle-même comme une toupie. Cela prend <strong>24 heures</strong> (1 jour) et crée le jour et la nuit.",
+                            visual: `<div class="animate-spin text-center" style="animation-duration: 4s;"><i class="fa-solid fa-arrows-spin text-3xl text-emerald-400"></i></div>`
+                        },
+                        {
+                            term: "La Révolution (La Terre tourne autour du Soleil)",
+                            definition: "C'est le voyage complet de la Terre autour du Soleil. Cela prend <strong>365 jours</strong> (1 an) et crée les saisons.",
+                            visual: `<div class="text-center"><i class="fa-solid fa-circle-notch text-3xl text-indigo-400"></i></div>`
+                        }
+                    ],
+                    interactiveSchema: `
+                        <div class="bg-gray-950 p-4 rounded-xl flex justify-around text-xs">
+                            <div class="text-center p-2 bg-gray-900 rounded border border-indigo-500/20">
+                                <span class="font-bold text-emerald-400 block">ROTATION</span>
+                                <span class="block">Sur elle-même</span>
+                                <span class="text-yellow-400 font-bold">24 heures (1 Jour)</span>
+                            </div>
+                            <div class="text-center p-2 bg-gray-900 rounded border border-indigo-500/20">
+                                <span class="font-bold text-indigo-400 block">RÉVOLUTION</span>
+                                <span class="block">Autour du Soleil</span>
+                                <span class="text-yellow-400 font-bold">365 jours (1 An)</span>
+                            </div>
+                        </div>
+                    `
+                },
+                training: {
+                    type: "portrait",
+                    title: "La Toupie Cosmique !",
+                    instruction: "Je suis le mouvement d'une planète qui tourne sur elle-même en un jour. Qui suis-je ?",
+                    options: ["La Révolution", "La Rotation", "L'Orbite"],
+                    correct: "La Rotation",
+                    explanation: "La rotation est le mouvement de rotation sur soi-même (comme une toupie), tandis que la révolution se fait autour du Soleil."
+                },
+                challenge: {
+                    question: "Combien de temps faut-il à la Terre pour effectuer une RÉVOLUTION complète autour du Soleil ?",
+                    options: ["24 heures", "365 jours (1 an)", "28 jours"],
+                    correctIndex: 1,
+                    explanation: "Il faut environ 365 jours et un quart pour faire le tour complet du Soleil (révolution). C'est la durée d'une année !",
+                    hint: "C'est la durée pour fêter ton prochain anniversaire !"
+                }
+            }
+        };
+
+        // État de l'application
+        let state = {
+            selectedDifficulties: ['diff1', 'diff2'], // Sélection de départ
+            currentDiffIndex: 0,
+            scores: {}, // Score par difficulté
+            step: {}, // Étape courante ('discover', 'train', 'verify') par difficulté
+            completed: {}, // Activités terminées par difficulté
+            badges: [], // Liste des badges gagnés
+            dragState: {} // Pour le glisser-déposer
+        };
+
+        // INITIALISATION AU CHARGEMENT DE LA PAGE
+        window.onload = function() {
+            createStarsBackground();
+            initializeState();
+            renderTabs();
+            renderActiveRemediation();
+            updateGlobalProgression();
+        };
+
+        // Créer un fond d'étoiles scintillantes
+        function createStarsBackground() {
+            const container = document.getElementById('stars-container');
+            container.innerHTML = '';
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            for (let i = 0; i < 60; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                const size = Math.random() * 3 + 1;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.animationDelay = `${Math.random() * 3}s`;
+                container.appendChild(star);
+            }
+        }
+
+        // Initialiser l'état selon la sélection
+        function initializeState() {
+            state.scores = {};
+            state.step = {};
+            state.completed = {};
+            state.badges = [];
+            
+            state.selectedDifficulties.forEach(diff => {
+                state.scores[diff] = 0;
+                state.step[diff] = 'discover'; // On démarre toujours par "Je découvre"
+                state.completed[diff] = {
+                    discover: false,
+                    train: false,
+                    verify: false
+                };
+            });
+            if (state.selectedDifficulties.length > 0) {
+                state.currentDiffIndex = 0;
+            } else {
+                state.currentDiffIndex = -1;
+            }
+        }
+
+        // Mettre à jour l'état quand l'enseignant coche/décoche
+        function updateSelectedDifficulties() {
+            const checkboxes = document.querySelectorAll('#difficulties-list input[type="checkbox"]');
+            const selected = [];
+            checkboxes.forEach(cb => {
+                if (cb.checked) {
+                    selected.push(cb.value);
+                }
+            });
+            
+            state.selectedDifficulties = selected;
+            initializeState();
+            renderTabs();
+            renderActiveRemediation();
+            updateGlobalProgression();
+        }
+
+        // Dessiner les onglets des difficultés actives
+        function renderTabs() {
+            const container = document.getElementById('difficulty-tabs');
+            container.innerHTML = '';
+
+            if (state.selectedDifficulties.length === 0) {
+                container.innerHTML = `<span class="text-xs text-gray-400 p-2 italic">Aucune difficulté sélectionnée</span>`;
+                return;
+            }
+
+            state.selectedDifficulties.forEach((diffId, idx) => {
+                const data = ALL_DIFFICULTIES[diffId];
+                const isActive = idx === state.currentDiffIndex;
+                const isCompleted = state.completed[diffId]?.verify;
+                
+                const tabBtn = document.createElement('button');
+                tabBtn.className = `flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
+                    isActive 
+                    ? 'bg-gradient-to-r from-pink-500 to-indigo-600 text-white shadow-lg' 
+                    : 'bg-gray-800/80 text-gray-300 hover:bg-gray-800'
+                }`;
+                
+                tabBtn.onclick = () => {
+                    state.currentDiffIndex = idx;
+                    renderTabs();
+                    renderActiveRemediation();
+                };
+
+                let statusIcon = `<i class="${data.icon}"></i>`;
+                if (isCompleted) {
+                    statusIcon = `<i class="fa-solid fa-circle-check text-emerald-400"></i>`;
+                }
+
+                tabBtn.innerHTML = `
+                    ${statusIcon}
+                    <span>${data.tabName}</span>
+                `;
+                container.appendChild(tabBtn);
+            });
+        }
+
+        // RÉGÉNÉRATION COMPLÈTE (Sans répétition)
+        function regenerateRemediation() {
+            // Recréer le pool de questions pour amuser à nouveau l'élève
+            initializeState();
+            renderTabs();
+            renderActiveRemediation();
+            updateGlobalProgression();
+            showFeedback("Mission relancée !", "L'ordinateur de bord a reconfiguré tous les exercices pour un nouvel entraînement !", "success", "Parfait !");
+        }
+
+        // CHANGER D'ÉTAPE DANS LE PARCOURS (Découvrir -> S'entraîner -> Vérifier)
+        function changeStep(diffId, newStep) {
+            // Vérifier les prérequis d'étapes
+            if (newStep === 'train' && !state.completed[diffId].discover) {
+                state.completed[diffId].discover = true; // Valider la lecture
+            }
+            if (newStep === 'verify' && !state.completed[diffId].train) {
+                showFeedback("Oups !", "Prends le temps de faire l'entraînement interactif avant d'attaquer le mini-défi !", "error");
+                return;
+            }
+
+            state.step[diffId] = newStep;
+            renderActiveRemediation();
+            updateGlobalProgression();
+        }
+
+        // DESSINER LA REMÉDIATION ACTIVE
+        function renderActiveRemediation() {
+            const container = document.getElementById('remediation-content');
+            
+            if (state.selectedDifficulties.length === 0 || state.currentDiffIndex === -1) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center text-center py-20">
+                        <div class="bg-indigo-600/30 p-6 rounded-full text-indigo-400 text-5xl mb-4">
+                            <i class="fa-solid fa-satellite-dish"></i>
+                        </div>
+                        <h3 class="title-font text-xl font-bold text-white mb-2">Aucune mission sélectionnée</h3>
+                        <p class="text-gray-400 max-w-sm text-xs">
+                            Cochez au moins une difficulté dans le panneau de diagnostic à gauche pour lancer le parcours de remédiation.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            const activeDiffId = state.selectedDifficulties[state.currentDiffIndex];
+            const data = ALL_DIFFICULTIES[activeDiffId];
+            const currentStep = state.step[activeDiffId];
+            const level = document.getElementById('level-select').value;
+
+            // En-tête de la fiche de remédiation
+            let html = `
+                <div>
+                    <!-- Fil d'ariane / Onglets internes -->
+                    <div class="flex items-center justify-between border-b border-indigo-500/20 pb-4 mb-6">
+                        <div>
+                            <span class="text-[10px] font-bold text-pink-400 uppercase tracking-wider block">Compétence visée</span>
+                            <h3 class="title-font text-lg font-bold text-white">${data.competence}</h3>
+                        </div>
+                        <div class="bg-indigo-950/80 border border-indigo-500/30 px-3 py-1 rounded-full text-xs text-indigo-300">
+                            Fiche active : ${state.currentDiffIndex + 1} / ${state.selectedDifficulties.length}
+                        </div>
+                    </div>
+
+                    <!-- Barre d'étapes du parcours de remédiation -->
+                    <div class="grid grid-cols-3 gap-2 mb-6">
+                        <button onclick="changeStep('${activeDiffId}', 'discover')" class="py-2.5 rounded-xl font-bold text-xs transition-all flex flex-col md:flex-row items-center justify-center gap-2 ${
+                            currentStep === 'discover' 
+                            ? 'bg-indigo-600 text-white shadow-lg' 
+                            : 'bg-gray-800 text-gray-400 hover:bg-gray-700/60'
+                        }">
+                            <i class="fa-solid fa-book-open"></i>
+                            <span>1. Je découvre</span>
+                        </button>
+                        
+                        <button onclick="changeStep('${activeDiffId}', 'train')" class="py-2.5 rounded-xl font-bold text-xs transition-all flex flex-col md:flex-row items-center justify-center gap-2 ${
+                            currentStep === 'train' 
+                            ? 'bg-pink-600 text-white shadow-lg' 
+                            : 'bg-gray-800 text-gray-400 hover:bg-gray-700/60'
+                        }">
+                            <i class="fa-solid fa-gamepad"></i>
+                            <span>2. Je m'entraîne</span>
+                        </button>
+                        
+                        <button onclick="changeStep('${activeDiffId}', 'verify')" class="py-2.5 rounded-xl font-bold text-xs transition-all flex flex-col md:flex-row items-center justify-center gap-2 ${
+                            currentStep === 'verify' 
+                            ? 'bg-amber-600 text-white shadow-lg' 
+                            : 'bg-gray-800 text-gray-400 hover:bg-gray-700/60'
+                        }">
+                            <i class="fa-solid fa-star"></i>
+                            <span>3. Je vérifie</span>
+                        </button>
+                    </div>
+
+                    <!-- CONTENU DYNAMIQUE DE L'ÉTAPE ACTIVE -->
+                    <div class="bg-gray-900/60 rounded-2xl p-6 border border-indigo-500/20">
+            `;
+
+            if (currentStep === 'discover') {
+                html += renderDiscoverStep(data);
+            } else if (currentStep === 'train') {
+                html += renderTrainStep(data, level, activeDiffId);
+            } else if (currentStep === 'verify') {
+                html += renderVerifyStep(data, level, activeDiffId);
+            }
+
+            html += `
+                    </div>
+                </div>
+
+                <!-- Pied de page interactif : Navigation -->
+                <div class="mt-8 pt-4 border-t border-indigo-500/20 flex justify-between items-center">
+                    <button onclick="navigateDiff(-1)" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold px-4 py-2 rounded-xl text-xs transition-all flex items-center gap-2 ${state.currentDiffIndex === 0 ? 'opacity-35 pointer-events-none' : ''}">
+                        <i class="fa-solid fa-arrow-left"></i> Précédent
+                    </button>
+                    
+                    <div class="flex items-center gap-2">
+                        <!-- Bouton d'action suivant selon étape -->
+                        ${currentStep === 'discover' ? `
+                            <button onclick="changeStep('${activeDiffId}', 'train')" class="bg-gradient-to-r from-pink-500 to-indigo-600 hover:from-pink-600 hover:to-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs shadow-lg transition-all">
+                                Passer à l'entraînement <i class="fa-solid fa-arrow-right ml-1"></i>
+                            </button>
+                        ` : ''}
+                        ${currentStep === 'train' ? `
+                            <button onclick="changeStep('${activeDiffId}', 'verify')" class="bg-gradient-to-r from-pink-500 to-indigo-600 hover:from-pink-600 hover:to-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs shadow-lg transition-all">
+                                Relever le Défi final <i class="fa-solid fa-trophy ml-1"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+
+                    <button onclick="navigateDiff(1)" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold px-4 py-2 rounded-xl text-xs transition-all flex items-center gap-2 ${state.currentDiffIndex === state.selectedDifficulties.length - 1 ? 'opacity-35 pointer-events-none' : ''}">
+                        Suivant <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            `;
+
+            container.innerHTML = html;
+
+            // Lancer les initialisations d'événements spécifiques après injection
+            if (currentStep === 'train' && data.training.type === 'dragdrop') {
+                initDragAndDropEvents();
+            }
+        }
+
+        // NATION ENTRE DIFFICULTÉS
+        function navigateDiff(direction) {
+            const nextIdx = state.currentDiffIndex + direction;
+            if (nextIdx >= 0 && nextIdx < state.selectedDifficulties.length) {
+                state.currentDiffIndex = nextIdx;
+                renderTabs();
+                renderActiveRemediation();
+            }
+        }
+
+        // ETAPE 1 : JE DÉCOUVRE (Fiche interactive)
+        function renderDiscoverStep(data) {
+            let cardsHtml = '';
+            data.discovery.cards.forEach((card, idx) => {
+                cardsHtml += `
+                    <div class="bg-gray-850 border border-indigo-500/20 rounded-xl p-4 flex flex-col justify-between hover:border-indigo-500/40 transition-all">
+                        <div>
+                            <span class="text-xs font-black text-pink-400 block mb-2 uppercase">Notion Clé ${idx + 1}</span>
+                            <h4 class="title-font text-base font-bold text-white mb-2">${card.term}</h4>
+                            <p class="text-xs text-gray-300 leading-relaxed">${card.definition}</p>
+                        </div>
+                        <div class="mt-4">
+                            ${card.visual}
+                        </div>
+                    </div>
+                `;
+            });
+
+            return `
+                <div class="space-y-6">
+                    <p class="text-xs text-indigo-100 italic bg-indigo-950/50 p-3 rounded-xl border-l-4 border-indigo-500">
+                        <i class="fa-solid fa-lightbulb text-yellow-300 mr-2"></i> ${data.discovery.desc}
+                    </p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${cardsHtml}
+                    </div>
+
+                    <div class="space-y-2">
+                        <span class="text-xs font-bold text-yellow-300 block"><i class="fa-solid fa-chart-line"></i> Schéma interactif de démonstration</span>
+                        ${data.discovery.interactiveSchema}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ETAPE 2 : JE M'ENTRAÎNE (Exercices interactifs diversifiés)
+        function renderTrainStep(data, level, diffId) {
+            const t = data.training;
+            let levelBonus = level === 'soutien' ? `<span class="bg-emerald-500/20 text-emerald-400 text-[10px] px-2 py-0.5 rounded font-bold"><i class="fa-solid fa-hand-holding-heart"></i> Indice de Soutien activé</span>` : '';
+
+            let html = `
+                <div class="space-y-6">
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 bg-indigo-950/40 p-3 rounded-xl">
+                        <div>
+                            <span class="text-xs font-bold text-pink-400 block uppercase">Entraînement</span>
+                            <h4 class="title-font text-base font-bold text-white">${t.title}</h4>
+                        </div>
+                        <div class="flex gap-2 items-center">
+                            ${levelBonus}
+                            <span class="text-xs text-gray-300">Niveau de difficulté : <strong class="text-yellow-400 uppercase">${level}</strong></span>
+                        </div>
+                    </div>
+
+                    <p class="text-sm font-semibold text-yellow-300"><i class="fa-solid fa-star-of-david text-xs mr-2 animate-spin"></i> ${t.instruction}</p>
+            `;
+
+            // RENDU SELON LE TYPE D'ACTIVITÉ DE LA DIFFICULTÉ
+            if (t.type === "association") {
+                html += renderAssociationActivity(t, level);
+            } else if (t.type === "detective") {
+                html += renderDetectiveActivity(t, level);
+            } else if (t.type === "dragdrop") {
+                html += renderDragDropActivity(t, level);
+            } else if (t.type === "portrait") {
+                html += renderPortraitActivity(t, level);
+            }
+
+            html += `</div>`;
+            return html;
+        }
+
+        // TYPES D'ACTIVITÉS INTERACTIVES
+        function renderAssociationActivity(t, level) {
+            // Mélanger les catégories pour créer l'association
+            const categories = [...new Set(t.items.map(item => item.category))];
+            
+            let itemsHtml = '';
+            t.items.forEach((item, idx) => {
+                let optionsHtml = `<option value="">-- Choisis une étiquette --</option>`;
+                categories.forEach(cat => {
+                    optionsHtml += `<option value="${cat}">${cat}</option>`;
+                });
+
+                let helperHint = level === 'soutien' ? `<p class="text-[10px] text-indigo-300 mt-1 italic">Indice : ${item.explanation.slice(0, 30)}...</p>` : '';
+
+                itemsHtml += `
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3 bg-gray-800/60 rounded-xl border border-indigo-500/10 hover:border-indigo-500/25">
+                        <div class="flex items-center gap-3">
+                            <span class="bg-indigo-600/30 text-indigo-300 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">${idx + 1}</span>
+                            <div>
+                                <span class="text-xs md:text-sm font-bold text-white">${item.name}</span>
+                                ${helperHint}
+                            </div>
+                        </div>
+                        <select id="assoc-select-${idx}" class="bg-gray-950 text-xs text-yellow-300 font-bold border border-indigo-500/30 rounded-lg p-2 focus:ring-2 focus:ring-indigo-500">
+                            ${optionsHtml}
+                        </select>
+                    </div>
+                `;
+            });
+
+            return `
+                <div class="space-y-4">
+                    <div class="space-y-3">
+                        ${itemsHtml}
+                    </div>
+                    <button onclick="checkAssociationActivity()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold py-3 rounded-xl text-xs shadow-lg transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-check"></i> Valider mes associations
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderDetectiveActivity(t, level) {
+            let statementsHtml = '';
+            t.items.forEach((item, idx) => {
+                let supportHint = level === 'soutien' && !item.correct ? `<span class="ml-2 text-[10px] text-pink-400 italic font-bold">(Inspecteur, regarde de près celle-ci !)</span>` : '';
+
+                statementsHtml += `
+                    <button onclick="checkDetectiveActivity(${idx}, ${item.correct}, '${item.explanation || ''}')" class="w-full text-left p-3.5 bg-gray-800/50 hover:bg-gray-800 border border-indigo-500/10 hover:border-indigo-500/30 rounded-xl transition-all flex items-start gap-3">
+                        <span class="bg-indigo-900/60 text-indigo-300 p-1.5 rounded-lg text-xs"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <div class="text-xs md:text-sm text-gray-200 font-medium">
+                            ${item.text} ${supportHint}
+                        </div>
+                    </button>
+                `;
+            });
+
+            return `
+                <div class="space-y-3">
+                    ${statementsHtml}
+                </div>
+            `;
+        }
+
+        function renderDragDropActivity(t, level) {
+            // Mélanger pour le glisser-déposer
+            const shuffled = [...t.items].sort(() => Math.random() - 0.5);
+            
+            let draggableHtml = '';
+            shuffled.forEach(item => {
+                draggableHtml += `
+                    <div draggable="true" ondragstart="drag(event)" data-order="${item.correctOrder}" class="bg-indigo-950 border-2 border-dashed border-indigo-500/40 hover:border-indigo-500 text-indigo-200 px-4 py-3 rounded-xl font-bold text-xs cursor-grab active:cursor-grabbing shadow-md transition-all">
+                        <i class="fa-solid fa-grip-vertical mr-2 text-indigo-400"></i> ${item.name}
+                    </div>
+                `;
+            });
+
+            let dropzonesHtml = '';
+            for (let i = 1; i <= t.items.length; i++) {
+                let supportLabel = '';
+                if (level === 'soutien') {
+                    const matched = t.items.find(item => item.correctOrder === i);
+                    supportLabel = `<span class="text-[9px] text-pink-400 block font-normal">Prends la planète : ${matched.name.slice(0, 3)}...</span>`;
+                }
+
+                dropzonesHtml += `
+                    <div ondragover="allowDrop(event)" ondrop="drop(event)" data-expected-order="${i}" class="bg-gray-950/80 border-2 border-indigo-500/20 rounded-xl p-4 min-h-[70px] flex flex-col justify-center items-center text-center">
+                        <span class="text-xs font-bold text-yellow-300">Position ${i}</span>
+                        ${supportLabel}
+                        <div class="drop-target w-full mt-1 flex justify-center"></div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="space-y-6">
+                    <p class="text-[11px] text-gray-400">Fais glisser les planètes ci-dessous vers leur bonne boîte de position (de 1 à 4) :</p>
+                    
+                    <!-- Les étiquettes de départ -->
+                    <div class="flex flex-wrap gap-3 justify-center bg-gray-950/40 p-4 rounded-xl" id="draggables-container">
+                        ${draggableHtml}
+                    </div>
+
+                    <!-- Les boîtes d'arrivée -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        ${dropzonesHtml}
+                    </div>
+
+                    <button onclick="checkDragDropActivity()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold py-3 rounded-xl text-xs shadow-lg transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-check"></i> Vérifier le placement
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderPortraitActivity(t, level) {
+            let optionsHtml = '';
+            t.options.forEach(opt => {
+                let supportHint = '';
+                if (level === 'soutien' && opt !== t.correct) {
+                    supportHint = ' (Ce n\'est pas moi !)';
+                }
+                optionsHtml += `
+                    <button onclick="checkPortraitActivity('${opt}', '${t.correct}', '${t.explanation}')" class="w-full text-left p-4 bg-gray-800/50 hover:bg-gray-800 border border-indigo-500/10 hover:border-indigo-500/30 rounded-xl transition-all text-xs md:text-sm font-bold text-indigo-200 hover:text-white flex justify-between items-center">
+                        <span>${opt} ${supportHint}</span>
+                        <i class="fa-solid fa-chevron-right text-indigo-500"></i>
+                    </button>
+                `;
+            });
+
+            return `
+                <div class="space-y-4">
+                    <div class="bg-gray-950/60 p-4 rounded-xl border border-indigo-500/20 text-center relative">
+                        <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-pink-600 text-white text-[10px] uppercase font-bold px-2 py-0.5 rounded">Rapport d'Enquête</div>
+                        <p class="text-sm italic text-gray-200 py-2">"${t.instruction}"</p>
+                    </div>
+                    <div class="space-y-2">
+                        ${optionsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ETAPE 3 : JE VÉRIFIE (Le mini-défi de validation)
+        function renderVerifyStep(data, level, diffId) {
+            const ch = data.challenge;
+            
+            let optionsHtml = '';
+            ch.options.forEach((opt, idx) => {
+                optionsHtml += `
+                    <label class="flex items-start gap-3 p-3.5 bg-gray-800/40 hover:bg-gray-800 border border-indigo-500/10 rounded-xl cursor-pointer transition-all">
+                        <input type="radio" name="challenge-opt" value="${idx}" class="mt-1 w-4 h-4 text-pink-600 focus:ring-pink-500 focus:ring-2">
+                        <span class="text-xs md:text-sm text-gray-200 font-medium">${opt}</span>
+                    </label>
+                `;
+            });
+
+            let hintHtml = '';
+            if (level === 'soutien' || level === 'standard') {
+                hintHtml = `
+                    <div class="bg-indigo-950/30 p-3 rounded-xl border-l-4 border-yellow-500/60 text-[11px] text-indigo-200">
+                        <i class="fa-solid fa-circle-question text-yellow-300"></i> <strong>Indice de bord :</strong> ${ch.hint}
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="space-y-6">
+                    <div class="flex items-center gap-3 bg-gradient-to-r from-amber-600/30 to-pink-600/30 p-3 rounded-xl border border-amber-500/20">
+                        <span class="bg-amber-500 text-gray-900 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm"><i class="fa-solid fa-trophy"></i></span>
+                        <div>
+                            <span class="text-[10px] font-bold text-amber-300 uppercase tracking-wider block">Le Défi de Validation</span>
+                            <span class="text-xs text-gray-200">Réponds correctement pour débloquer ton étoile et ton badge !</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <h4 class="title-font text-sm md:text-base font-bold text-white"><i class="fa-solid fa-rocket text-pink-400 mr-2"></i> ${ch.question}</h4>
+                        
+                        <div class="grid grid-cols-1 gap-2">
+                            ${optionsHtml}
+                        </div>
+
+                        ${hintHtml}
+
+                        <button onclick="checkChallenge('${diffId}')" class="w-full bg-gradient-to-r from-pink-500 to-indigo-600 hover:from-pink-600 hover:to-indigo-700 text-white font-bold py-3.5 rounded-xl text-xs shadow-lg transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-shuttle-space"></i> Lancer la vérification
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // VALIDATION : ENTRAÎNEMENT ASSOCIATION
+        function checkAssociationActivity() {
+            const activeDiffId = state.selectedDifficulties[state.currentDiffIndex];
+            const t = ALL_DIFFICULTIES[activeDiffId].training;
+            
+            let isAllCorrect = true;
+            let errorsCount = 0;
+
+            t.items.forEach((item, idx) => {
+                const select = document.getElementById(`assoc-select-${idx}`);
+                if (select.value !== item.category) {
+                    isAllCorrect = false;
+                    errorsCount++;
+                }
+            });
+
+            if (isAllCorrect) {
+                state.completed[activeDiffId].train = true;
+                state.scores[activeDiffId] = (state.scores[activeDiffId] || 0) + 10;
+                showFeedback(
+                    "Entraînement réussi ! 🎉",
+                    "Magnifique ! Tu as associé toutes les fiches spatiales sans faire de faute. Tu as gagné 10 points d'expérience !",
+                    "success",
+                    "Passer au défi !",
+                    () => changeStep(activeDiffId, 'verify')
+                );
+            } else {
+                showFeedback(
+                    "Encore un petit effort ! 🛰️",
+                    `Il y a ${errorsCount} association(s) incorrecte(s). Regarde les notions de l'étape "Je découvre" et réessaie d'ajuster les étiquettes !`,
+                    "error",
+                    "Réessayer"
+                );
+            }
+            updateGlobalProgression();
+        }
+
+        // VALIDATION : ENTRAÎNEMENT DÉTECTIVE
+        function checkDetectiveActivity(idx, isCorrectStatement, explanation) {
+            const activeDiffId = state.selectedDifficulties[state.currentDiffIndex];
+            
+            if (!isCorrectStatement) {
+                // L'élève a trouvé l'erreur (c'est le but du jeu detective)
+                state.completed[activeDiffId].train = true;
+                state.scores[activeDiffId] = (state.scores[activeDiffId] || 0) + 10;
+                showFeedback(
+                    "Excellent travail d'enquêteur ! 🕵️‍♂️🚀",
+                    `Bien joué ! Tu as démasqué l'erreur de l'astronome. Explication : ${explanation}`,
+                    "success",
+                    "Continuer vers le Défi",
+                    () => changeStep(activeDiffId, 'verify')
+                );
+            } else {
+                // L'élève a cliqué sur une affirmation juste
+                showFeedback(
+                    "Fausse piste ! 🔍",
+                    "Cette affirmation est tout à fait vraie et prouvée scientifiquement ! Continue de chercher l'erreur parmi les autres choix.",
+                    "error",
+                    "Reprendre l'enquête"
+                );
+            }
+            updateGlobalProgression();
+        }
+
+        // VALIDATION : ENTRAÎNEMENT PORTRAIT
+        function checkPortraitActivity(selected, correct, explanation) {
+            const activeDiffId = state.selectedDifficulties[state.currentDiffIndex];
+            
+            if (selected === correct) {
+                state.completed[activeDiffId].train = true;
+                state.scores[activeDiffId] = (state.scores[activeDiffId] || 0) + 10;
+                showFeedback(
+                    "Portrait robot validé ! 🤖⭐",
+                    `Exact ! C'est tout à fait ça. ${explanation}`,
+                    "success",
+                    "Aller au Défi final !",
+                    () => changeStep(activeDiffId, 'verify')
+                );
+            } else {
+                showFeedback(
+                    "Ce n'est pas ma description...",
+                    "Réfléchis aux indices du portrait robot et tente ta chance à nouveau !",
+                    "error",
+                    "Réessayer"
+                );
+            }
+            updateGlobalProgression();
+        }
+
+        // GESTION DU GLISSER-DÉPOSER
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.target.dataset.order);
+            ev.dataTransfer.setData("sourceId", ev.target.innerText);
+            state.dragState.draggedElement = ev.target;
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            const order = ev.dataTransfer.getData("text");
+            const targetDropzone = ev.currentTarget;
+            const targetContainer = targetDropzone.querySelector('.drop-target');
+            
+            if (targetContainer && state.dragState.draggedElement) {
+                // Vider la dropzone cible s'il y a déjà quelque chose dedans
+                if (targetContainer.children.length > 0) {
+                    const existingChild = targetContainer.children[0];
+                    document.getElementById('draggables-container').appendChild(existingChild);
+                }
+                targetContainer.appendChild(state.dragState.draggedElement);
+            }
+        }
+
+        function initDragAndDropEvents() {
+            // Utilisé pour assurer la compatibilité mobile tactile basique
+            const draggables = document.querySelectorAll('#draggables-container [draggable]');
+            draggables.forEach(dragEl => {
+                dragEl.addEventListener('touchstart', handleTouchStart, false);
+                dragEl.addEventListener('touchend', handleTouchEnd, false);
+            });
+        }
+
+        function handleTouchStart(e) {
+            // Fallback tactile simple : sélection/clic alternatif
+            this.classList.toggle('bg-pink-600');
+            state.dragState.touchSelected = this;
+        }
+
+        function handleTouchEnd(e) {
+            // Toucher pour assigner à la première boîte vide
+            if (state.dragState.touchSelected) {
+                const dropzones = document.querySelectorAll('.drop-target');
+                for (let dz of dropzones) {
+                    if (dz.children.length === 0) {
+                        dz.appendChild(state.dragState.touchSelected);
+                        state.dragState.touchSelected.classList.remove('bg-pink-600');
+                        state.dragState.touchSelected = null;
+                        break;
+                    }
+                }
+            }
+        }
+
+        function checkDragDropActivity() {
+            const activeDiffId = state.selectedDifficulties[state.currentDiffIndex];
+            const dropzones = document.querySelectorAll('[data-expected-order]');
+            
+            let isAllCorrect = true;
+            let correctCount = 0;
+
+            dropzones.forEach(dz => {
+                const expectedOrder = dz.dataset.expectedOrder;
+                const child = dz.querySelector('[data-order]');
+                if (child && child.dataset.order === expectedOrder) {
+                    correctCount++;
+                } else {
+                    isAllCorrect = false;
+                }
+            });
+
+            if (isAllCorrect && correctCount === 4) {
+                state.completed[activeDiffId].train = true;
+                state.scores[activeDiffId] = (state.scores[activeDiffId] || 0) + 10;
+                showFeedback(
+                    "Alignement cosmique parfait ! 🪐🌌",
+                    "Félicitations ! Les planètes sont parfaitement ordonnées. Les trajectoires de vol sont calculées à la perfection.",
+                    "success",
+                    "Lancer le Défi final",
+                    () => changeStep(activeDiffId, 'verify')
+                );
+            } else {
+                showFeedback(
+                    "Les trajectoires se croisent ! 🛰️",
+                    `Tu as correctement placé ${correctCount} planète(s) sur 4. Réorganise-les en suivant le moyen mnémotechnique !`,
+                    "error",
+                    "Ajuster le placement"
+                );
+            }
+            updateGlobalProgression();
+        }
+
+        // VALIDATION DU MINI-DÉFI (Étape 3)
+        function checkChallenge(diffId) {
+            const selectedOpt = document.querySelector('input[name="challenge-opt"]:checked');
+            if (!selectedOpt) {
+                showFeedback("Pas si vite !", "Choisis une réponse avant d'envoyer la navette de vérification !", "error");
+                return;
+            }
+
+            const data = ALL_DIFFICULTIES[diffId];
+            const isCorrect = parseInt(selectedOpt.value) === data.challenge.correctIndex;
+
+            if (isCorrect) {
+                state.completed[diffId].verify = true;
+                state.scores[diffId] = (state.scores[diffId] || 0) + 15;
+                
+                // Débloquer le badge correspondant s'il n'est pas déjà gagné
+                if (!state.badges.includes(data.badge)) {
+                    state.badges.push(data.badge);
+                }
+
+                showFeedback(
+                    "DÉFI REUSSIT ! 🏆🌟",
+                    `Excellent ! Tu as parfaitement validé cette compétence. ${data.challenge.explanation}`,
+                    "success",
+                    "Voir mes résultats",
+                    () => {
+                        // Aller à la difficulté suivante ou fêter la réussite complète
+                        const nextIndex = state.currentDiffIndex + 1;
+                        if (nextIndex < state.selectedDifficulties.length) {
+                            state.currentDiffIndex = nextIndex;
+                            renderTabs();
+                            renderActiveRemediation();
+                        } else {
+                            renderTabs();
+                            renderActiveRemediation();
+                        }
+                    }
+                );
+            } else {
+                showFeedback(
+                    "Système d'analyse en panne... 🛸",
+                    "Ce n'est pas la bonne réponse. Relis l'indice et n'hésite pas à ré-analyser l'étape 'Je découvre' !",
+                    "error",
+                    "Retenter le défi"
+                );
+            }
+            updateGlobalProgression();
+        }
+
+        // SUIVI DE LA PROGRESSION GLOBALE ET DES SCORES
+        function updateGlobalProgression() {
+            if (state.selectedDifficulties.length === 0) return;
+
+            let totalSteps = state.selectedDifficulties.length * 3; // 3 étapes par difficulté
+            let completedSteps = 0;
+            let totalScore = 0;
+
+            state.selectedDifficulties.forEach(diff => {
+                if (state.completed[diff].discover) completedSteps++;
+                if (state.completed[diff].train) completedSteps++;
+                if (state.completed[diff].verify) completedSteps++;
+
+                totalScore += state.scores[diff] || 0;
+            });
+
+            const percent = Math.round((completedSteps / totalSteps) * 100);
+            
+            // Mettre à jour les éléments visuels
+            document.getElementById('progress-percent').innerText = `${percent}%`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            document.getElementById('validated-count').innerText = `${completedSteps} / ${totalSteps}`;
+            document.getElementById('global-score').innerText = `${totalScore} pts`;
+
+            // Étoiles de score
+            let starsHtml = '';
+            const starCount = Math.floor(totalScore / 15);
+            for (let i = 0; i < Math.min(starCount, 5); i++) {
+                starsHtml += `<i class="fa-solid fa-star animate-pulse"></i> `;
+            }
+            document.getElementById('score-stars').innerHTML = starsHtml || 'Débute la mission';
+
+            // Rendu des badges débloqués
+            const badgeContainer = document.getElementById('badges-container');
+            badgeContainer.innerHTML = '';
+            
+            if (state.badges.length === 0) {
+                badgeContainer.innerHTML = `<span class="text-xs text-gray-400 italic">Réussis un défi final pour remporter ton premier badge !</span>`;
+            } else {
+                state.badges.forEach(badgeName => {
+                    // Retrouver l'icône associée au badge
+                    let badgeIconClass = "fa-solid fa-medal text-yellow-400";
+                    Object.values(ALL_DIFFICULTIES).forEach(v => {
+                        if (v.badge === badgeName) badgeIconClass = v.badgeIcon;
+                    });
+
+                    badgeContainer.innerHTML += `
+                        <div class="bg-indigo-950/80 border border-indigo-500/40 rounded-full px-3 py-1.5 flex items-center gap-2 text-xs font-bold text-yellow-300 shadow-md">
+                            <i class="${badgeIconClass}"></i>
+                            <span>${badgeName}</span>
+                        </div>
+                    `;
+                });
+            }
+
+            // Générer la zone d'impression en arrière-plan
+            generatePrintMaterials();
+        }
+
+        // BOÎTE DE DIALOGUE MODALE INTERACTIVE (Soutien & Clarté pédagogique)
+        let activeCallback = null;
+
+        function showFeedback(title, message, type = "success", actionText = "Continuer", callback = null) {
+            const modal = document.getElementById('feedback-modal');
+            const card = document.getElementById('feedback-card');
+            const icon = document.getElementById('feedback-icon');
+            const titleEl = document.getElementById('feedback-title');
+            const msgEl = document.getElementById('feedback-message');
+            const actionBtn = document.getElementById('feedback-action-btn');
+            
+            titleEl.innerText = title;
+            msgEl.innerText = message;
+            actionBtn.innerText = actionText;
+            activeCallback = callback;
+
+            if (type === "success") {
+                card.className = "bg-gray-900 border-4 border-emerald-500 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl relative overflow-hidden";
+                icon.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i>`;
+                // Petite animation de félicitations
+                icon.classList.add('animate-bounce');
+            } else {
+                card.className = "bg-gray-900 border-4 border-pink-500 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl relative overflow-hidden";
+                icon.innerHTML = `<i class="fa-solid fa-circle-exclamation text-pink-400"></i>`;
+                icon.classList.remove('animate-bounce');
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeFeedback() {
+            document.getElementById('feedback-modal').classList.add('hidden');
+            if (activeCallback) {
+                activeCallback();
+                activeCallback = null;
+            }
+        }
+
+        // IMPRESSION ET ENREGISTREMENT PDF DES FICHES DE REMÉDIATION ET CORRIGÉS
+        function generatePrintMaterials() {
+            const printArea = document.getElementById('print-area');
+            printArea.innerHTML = ''; // Clear
+
+            let studentSheetHtml = `
+                <div class="p-8 text-black bg-white font-sans">
+                    <div class="flex justify-between items-center border-b-2 border-indigo-600 pb-4 mb-6">
+                        <div>
+                            <h1 class="text-2xl font-black text-indigo-900">MISSION SYSTEME SOLAIRE</h1>
+                            <p class="text-sm text-gray-600">Fiche de Remédiation Personnalisée — CM1</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-bold">Nom : ____________________</p>
+                            <p class="text-xs text-gray-500">Date : ____________________</p>
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-gray-700 italic mb-6">
+                        Travaille tes difficultés spatiale à l'aide de cette fiche d'écriture et d'entraînement.
+                    </p>
+            `;
+
+            let correctionsSheetHtml = `
+                <div class="p-8 text-black bg-white font-sans page-break-before">
+                    <div class="flex justify-between items-center border-b-2 border-red-500 pb-4 mb-6">
+                        <div>
+                            <h1 class="text-2xl font-black text-red-700">CORRIGÉ DES COMPÉTENCES</h1>
+                            <p class="text-sm text-gray-600">Système Solaire CM1</p>
+                        </div>
+                    </div>
+            `;
+
+            state.selectedDifficulties.forEach((diffId, idx) => {
+                const data = ALL_DIFFICULTIES[diffId];
+                
+                // --- AJOUT FICHE ELEVE ---
+                studentSheetHtml += `
+                    <div class="mb-8 p-4 border border-gray-300 rounded-xl">
+                        <h2 class="text-lg font-bold text-indigo-800 mb-2">Activité ${idx + 1} : ${data.title}</h2>
+                        <p class="text-xs text-gray-600 font-semibold mb-3">Compétence : ${data.competence}</p>
+                        
+                        <div class="bg-gray-100 p-3 rounded mb-4">
+                            <span class="text-xs font-bold block text-gray-800">Résumé à lire :</span>
+                            <ul class="list-disc list-inside text-xs text-gray-700 space-y-1 mt-1">
+                                ${data.discovery.cards.map(c => `<li><strong>${c.term}</strong> : ${c.definition.replace(/<\/?[^>]+(>|$)/g, "")}</li>`).join('')}
+                            </ul>
+                        </div>
+
+                        <div class="border-t border-dashed border-gray-300 pt-3 mt-3">
+                            <span class="text-xs font-bold text-gray-800 block mb-2">Exercice pratique d'entraînement :</span>
+                            <p class="text-xs text-gray-700 mb-4">${data.training.instruction}</p>
+                            <div class="space-y-4">
+                                ${data.training.type === 'association' ? `
+                                    <p class="text-xs text-gray-500">Relie par un trait l'élément de gauche à sa bonne étiquette de droite :</p>
+                                    <div class="grid grid-cols-2 gap-8 text-xs">
+                                        <div class="space-y-3">
+                                            ${data.training.items.map(item => `<div class="p-2 border border-gray-300 rounded text-center">${item.name} •</div>`).join('')}
+                                        </div>
+                                        <div class="space-y-3">
+                                            ${[...new Set(data.training.items.map(item => item.category))].map(cat => `<div class="p-2 border border-gray-300 rounded text-center">• ${cat}</div>`).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+
+                                ${data.training.type === 'detective' ? `
+                                    <p class="text-xs text-gray-500">Parmi ces affirmations, barre la seule qui contient une erreur scientifique :</p>
+                                    <ul class="list-disc list-inside text-xs text-gray-700 space-y-2">
+                                        ${data.training.items.map(item => `<li>[ ] ${item.text}</li>`).join('')}
+                                    </ul>
+                                ` : ''}
+
+                                ${data.training.type === 'dragdrop' ? `
+                                    <p class="text-xs text-gray-500">Réécris les planètes suivantes dans le bon ordre en partant du Soleil :</p>
+                                    <p class="text-xs font-semibold text-gray-700 mb-2">Planètes à classer : ${data.training.items.map(i => i.name).join(', ')}</p>
+                                    <div class="grid grid-cols-4 gap-2 text-xs text-center">
+                                        <div class="border border-gray-400 p-3 rounded">1. __________________</div>
+                                        <div class="border border-gray-400 p-3 rounded">2. __________________</div>
+                                        <div class="border border-gray-400 p-3 rounded">3. __________________</div>
+                                        <div class="border border-gray-400 p-3 rounded">4. __________________</div>
+                                    </div>
+                                ` : ''}
+
+                                ${data.training.type === 'portrait' ? `
+                                    <p class="text-xs text-gray-500">Trouve la bonne planète d'après son portrait-robot :</p>
+                                    <p class="text-xs italic text-gray-700">"${data.training.instruction}"</p>
+                                    <p class="text-xs font-bold text-gray-800 mt-2">Réponse de l'élève : _________________________________</p>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <div class="border-t border-dashed border-gray-300 pt-3 mt-4">
+                            <span class="text-xs font-bold text-gray-800 block mb-1">Mini-défi de validation :</span>
+                            <p class="text-xs text-gray-700 mb-2">${data.challenge.question}</p>
+                            <div class="space-y-1">
+                                ${data.challenge.options.map(opt => `<p class="text-xs text-gray-700">[ ] ${opt}</p>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // --- AJOUT FICHE CORRIGÉ ---
+                correctionsSheetHtml += `
+                    <div class="mb-6 p-4 border border-red-200 bg-red-50/30 rounded-xl">
+                        <h2 class="text-base font-bold text-red-800 mb-2">Corrigé de l'Activité ${idx + 1} : ${data.title}</h2>
+                        
+                        <div class="text-xs text-gray-700 space-y-2">
+                            <p><strong>Correction de l'exercice :</strong></p>
+                            ${data.training.type === 'association' ? `
+                                <ul class="list-disc list-inside space-y-1">
+                                    ${data.training.items.map(item => `<li>${item.name} ➔ <span class="text-emerald-700 font-bold">${item.category}</span> (${item.explanation})</li>`).join('')}
+                                </ul>
+                            ` : ''}
+
+                            ${data.training.type === 'detective' ? `
+                                <p>L'affirmation fausse à barrer était : <span class="text-red-600 font-bold">"${data.training.items.find(i => !i.correct).text}"</span></p>
+                            ` : ''}
+
+                            ${data.training.type === 'dragdrop' ? `
+                                <p>L'ordre correct de départ du Soleil est : <span class="text-emerald-700 font-black">1. Mercure, 2. Vénus, 3. Terre, 4. Mars</span></p>
+                            ` : ''}
+
+                            ${data.training.type === 'portrait' ? `
+                                <p>La bonne réponse au portrait mystère était : <span class="text-emerald-700 font-bold">${data.training.correct}</span>. ${data.training.explanation}</p>
+                            ` : ''}
+
+                            <div class="mt-2 pt-2 border-t border-red-200">
+                                <p><strong>Défi final de validation :</strong></p>
+                                <p>La bonne réponse est : <span class="text-emerald-700 font-bold">${data.challenge.options[data.challenge.correctIndex]}</span></p>
+                                <p class="text-[11px] text-gray-500 italic">${data.challenge.explanation}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            studentSheetHtml += `</div>`;
+            correctionsSheetHtml += `</div>`;
+
+            printArea.innerHTML = studentSheetHtml + correctionsSheetHtml;
+        }
+    </script>
+</body>
+</html>
